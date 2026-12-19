@@ -338,3 +338,24 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run build` (`vite build`) → `dist/assets/index-DqyLvFIP.js` 1,615.60 kB (gzip 431.22 kB), built in 2.40s (solo aviso de chunks >500 kB).
 - Sanidad `any` en `src/` → sin coincidencias.
 
+---
+
+## T14 — Debug flag (`VITE_DEBUG_UI`) para ocultar zonas HUD/panel/footer (2026-12-19)
+
+**Estado:** DONE — 37/37 tests · typecheck exit 0 · build OK · cero `any` · `src/core/` y `src/storage/` intactos.
+
+### Alcance
+- [x] Helper puro y tipado en `src/config/debug.ts`: `DebugEnv`, `isDebugUiEnabled(env?)` (`"true"` / `"1"` => `true`, resto/ausente => `false`), lectura directa de `import.meta.env?.VITE_DEBUG_UI` para reemplazo estático en Vite + fallback `process.env.VITE_DEBUG_UI` en Node. Se eliminó el bypass por `?debug` en URL.
+- [x] Pruebas unitarias en `src/config/debug.test.ts` integradas en `npm run test` (`package.json`).
+- [x] `GameScene.ts`: bajo `VITE_DEBUG_UI=false` (default) oculta, llama `disableInteractive()` y excluye de `visibleFocusTargets()` las zonas marcadas: título `XMAS DARK PUNK - T11 ...`, botones duplicados del header (`Buy`, `Sell`, `Status`, `HOME (day+)`), líneas secundarias del HUD (`hudText`), badge `Zoom xN [PLANT MODE]`, bloque `FARMER` (`farmerPanelTitle`, `actionHintText`, `infoText`, `Plant (mode)` / `Exit Plant Mode`, `Go HOME`, `Go to TERMINAL`), barra inferior de atajos (`footerBg` + `footerText`) y `debugText`.
+- [x] Layout compactado en `800x600` cuando `VITE_DEBUG_UI=false`: `moneyText`, `lastHarvest`, barra/texto/aviso de energía, `Music: ON/OFF`, `HOME`, `TERMINAL`, selector `1 Neon` / `2 Cyber` y minimapa quedan alineados sin solapamientos ni áreas fantasma. En `VITE_DEBUG_UI=true`, reaparecen en sus posiciones completas.
+- [x] Fix menor de foco: `zone-terminal` ahora referencia `terminalLabel` en vez de `btnBuy.label` (oculto en modo normal).
+- [x] Documentación actualizada en `docs/BUSINESS_RULES.md` (English-only) y `TODO.md`.
+
+### Evidencia
+- `npm run test` → 37 tests, 37 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0.
+- `npm run build` (`vite build`) → OK.
+- Sanidad `any` en `src/` → sin coincidencias.
+
+

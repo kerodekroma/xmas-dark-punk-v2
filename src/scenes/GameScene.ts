@@ -116,6 +116,11 @@ export class GameScene extends Phaser.Scene {
   private btnBuy!: Btn; private btnSell!: Btn; private btnStatus!: Btn; private btnHome!: Btn;
   private btnSeedNeon!: Btn; private btnSeedCyber!: Btn;
   private terminalBg!: Phaser.GameObjects.Rectangle;
+  private terminalLabel!: Phaser.GameObjects.Text;
+  private headerTitleText!: Phaser.GameObjects.Text;
+  private farmerPanelTitle!: Phaser.GameObjects.Text;
+  private footerBg!: Phaser.GameObjects.Rectangle;
+  private footerText!: Phaser.GameObjects.Text;
   private panelBg!: Phaser.GameObjects.Rectangle;
   private panelTitle!: Phaser.GameObjects.Text;
   private panelBody!: Phaser.GameObjects.Text;
@@ -165,7 +170,9 @@ export class GameScene extends Phaser.Scene {
   private minimapGfx!: Phaser.GameObjects.Graphics;
   private minimapBg!: Phaser.GameObjects.Rectangle;
   private minimapLabel!: Phaser.GameObjects.Text;
-  private readonly minimap = { x: 640, y: 432, w: 140, h: 110 };
+  private readonly minimap = DEBUG_ENABLED
+    ? { x: 640, y: 432, w: 140, h: 110 }
+    : { x: 630, y: 360, w: 140, h: 110 };
   private actionHintText!: Phaser.GameObjects.Text;
   private btnActionPlant!: Btn; private btnActionGoHome!: Btn; private btnActionGoTerminal!: Btn;
   private uiCam!: Phaser.Cameras.Scene2D.Camera;
@@ -256,6 +263,13 @@ export class GameScene extends Phaser.Scene {
     return { bg, label: text };
   }
 
+  private setButtonActive(btn: Btn, active: boolean): void {
+    btn.bg.setVisible(active);
+    btn.label.setVisible(active);
+    if (active) btn.bg.setInteractive({ useHandCursor: true });
+    else btn.bg.disableInteractive();
+  }
+
   private createAnimations(): void {
     const dirs = ["down", "up", "side"] as const;
     for (const dir of dirs) {
@@ -309,56 +323,76 @@ export class GameScene extends Phaser.Scene {
     this.add.rectangle((FIELD_VIEW.x + FIELD_VIEW.w + UI_WIDTH) / 2, FIELD_VIEW.y + FIELD_VIEW.h / 2, UI_WIDTH - (FIELD_VIEW.x + FIELD_VIEW.w), FIELD_VIEW.h, 0x0a0a0f).setDepth(4).setScrollFactor(0);
     this.add.rectangle(UI_WIDTH / 2, 68, UI_WIDTH - 20, 116, 0x14141c).setStrokeStyle(1, PALETTE.electricBlue, 0.7).setDepth(5).setScrollFactor(0);
     this.add.rectangle(700, 342, 170, FIELD_VIEW.h + 8, 0x14141c).setStrokeStyle(1, PALETTE.pulsePink, 0.35).setDepth(5).setScrollFactor(0);
-    this.add.rectangle(UI_WIDTH / 2, 588, UI_WIDTH - 20, 24, 0x101018).setStrokeStyle(1, 0x333344, 0.8).setDepth(5).setScrollFactor(0);
+    this.footerBg = this.add.rectangle(UI_WIDTH / 2, 588, UI_WIDTH - 20, 24, 0x101018).setStrokeStyle(1, 0x333344, 0.8).setDepth(5).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.add.rectangle(FIELD_VIEW.x + FIELD_VIEW.w / 2, FIELD_VIEW.y + FIELD_VIEW.h / 2, FIELD_VIEW.w + 8, FIELD_VIEW.h + 8).setStrokeStyle(1, 0x333344, 0.8).setDepth(6).setScrollFactor(0);
-    this.add.text(16, 10, "XMAS DARK PUNK - T11 (selection / zoom / minimap)", { ...TEXT_STYLES.label, fontSize: "12px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0);
+    this.headerTitleText = this.add.text(16, 10, "XMAS DARK PUNK - T11 (selection / zoom / minimap)", { ...TEXT_STYLES.label, fontSize: "12px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.btnBuy = this.makeButton(430, 10, 84, 24, "Buy", () => this.openPanel("buy"));
     this.btnSell = this.makeButton(520, 10, 74, 24, "Sell", () => this.openPanel("sell"));
     this.btnStatus = this.makeButton(600, 10, 74, 24, "Status", () => this.openPanel("status"));
     this.btnHome = this.makeButton(680, 10, 100, 24, "HOME (day+)", () => this.onRest());
+    for (const b of [this.btnBuy, this.btnSell, this.btnStatus, this.btnHome]) {
+      this.setButtonActive(b, DEBUG_ENABLED);
+    }
 
-    this.add.text(700, 145, "ZONES", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.pulsePink) }).setOrigin(0.5).setDepth(6).setScrollFactor(0);
-    const casaBg = this.add.rectangle(700, 190, 140, 52, 0x1f2a1f).setStrokeStyle(1, PALETTE.goldenGlow, 0.5).setInteractive({ useHandCursor: true }).setDepth(6).setScrollFactor(0);
-    this.add.image(646, 190, "icon_casa").setOrigin(0.5).setDepth(7).setScrollFactor(0);
-    this.add.text(712, 182, "HOME", { fontFamily: "monospace", fontSize: "13px", color: hex(PALETTE.goldenGlow) }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
-    this.add.text(712, 200, "(rest)", { fontFamily: "monospace", fontSize: "10px", color: "#d8d8e6" }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    const zonesLabelY = DEBUG_ENABLED ? 145 : 160;
+    const casaY = DEBUG_ENABLED ? 190 : 210;
+    const terminalY = DEBUG_ENABLED ? 255 : 280;
+    this.add.text(700, zonesLabelY, "ZONES", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.pulsePink) }).setOrigin(0.5).setDepth(6).setScrollFactor(0);
+    const casaBg = this.add.rectangle(700, casaY, 140, 52, 0x1f2a1f).setStrokeStyle(1, PALETTE.goldenGlow, 0.5).setInteractive({ useHandCursor: true }).setDepth(6).setScrollFactor(0);
+    this.add.image(646, casaY, "icon_casa").setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    this.add.text(712, casaY - 8, "HOME", { fontFamily: "monospace", fontSize: "13px", color: hex(PALETTE.goldenGlow) }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    this.add.text(712, casaY + 10, "(rest)", { fontFamily: "monospace", fontSize: "10px", color: "#d8d8e6" }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
     casaBg.on("pointerdown", (p: Phaser.Input.Pointer) => { p.event?.stopPropagation?.(); this.onRest(); });
-    this.terminalBg = this.add.rectangle(700, 255, 140, 52, 0x1f1f33).setStrokeStyle(1, PALETTE.electricBlue, 0.7).setInteractive({ useHandCursor: true }).setDepth(6).setScrollFactor(0);
-    this.add.image(646, 255, "icon_terminal").setOrigin(0.5).setDepth(7).setScrollFactor(0);
-    this.add.text(712, 247, "TERMINAL", { fontFamily: "monospace", fontSize: "13px", color: hex(PALETTE.electricBlue) }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
-    this.add.text(712, 265, "(buy/sell)", { fontFamily: "monospace", fontSize: "10px", color: "#d8d8e6" }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    this.terminalBg = this.add.rectangle(700, terminalY, 140, 52, 0x1f1f33).setStrokeStyle(1, PALETTE.electricBlue, 0.7).setInteractive({ useHandCursor: true }).setDepth(6).setScrollFactor(0);
+    this.add.image(646, terminalY, "icon_terminal").setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    this.terminalLabel = this.add.text(712, terminalY - 8, "TERMINAL", { fontFamily: "monospace", fontSize: "13px", color: hex(PALETTE.electricBlue) }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
+    this.add.text(712, terminalY + 10, "(buy/sell)", { fontFamily: "monospace", fontSize: "10px", color: "#d8d8e6" }).setOrigin(0.5).setDepth(7).setScrollFactor(0);
     this.terminalBg.on("pointerdown", (p: Phaser.Input.Pointer) => { p.event?.stopPropagation?.(); this.openPanel("buy"); });
 
-    this.add.text(622, 286, "FARMER", { fontFamily: "monospace", fontSize: "11px", color: hex(PALETTE.goldenGlow) }).setDepth(7).setScrollFactor(0);
-    this.actionHintText = this.add.text(622, 300, "", { fontFamily: "monospace", fontSize: "9px", color: "#d8d8e6", wordWrap: { width: 155 }, lineSpacing: 2 }).setDepth(7).setScrollFactor(0);
+    this.farmerPanelTitle = this.add.text(622, 286, "FARMER", { fontFamily: "monospace", fontSize: "11px", color: hex(PALETTE.goldenGlow) }).setDepth(7).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.actionHintText = this.add.text(622, 300, "", { fontFamily: "monospace", fontSize: "9px", color: "#d8d8e6", wordWrap: { width: 155 }, lineSpacing: 2 }).setDepth(7).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.btnActionPlant = this.makeButton(622, 346, 150, 22, "Plant (mode)", () => this.togglePlantMode());
     this.btnActionGoHome = this.makeButton(622, 372, 150, 22, "Go HOME", () => this.goToCasaAction());
     this.btnActionGoTerminal = this.makeButton(622, 398, 150, 22, "Go to TERMINAL", () => this.goToTerminalAction());
+    this.setActionButtonsVisible(DEBUG_ENABLED && this.farmerSelected);
 
     this.minimapBg = this.add.rectangle(this.minimap.x + this.minimap.w / 2, this.minimap.y + this.minimap.h / 2, this.minimap.w, this.minimap.h, 0x0b0b14, 0.95).setStrokeStyle(1, PALETTE.electricBlue, 0.8).setDepth(8).setScrollFactor(0);
-    this.minimapLabel = this.add.text(this.minimap.x, this.minimap.y - 12, "MINIMAP 180x180", { fontFamily: "monospace", fontSize: "9px", color: "#c8c8d8" }).setDepth(9).setScrollFactor(0);
+    this.minimapLabel = this.add.text(this.minimap.x, this.minimap.y - 14, "MINIMAP 180x180", { fontFamily: "monospace", fontSize: "9px", color: "#c8c8d8" }).setDepth(9).setScrollFactor(0);
     this.minimapGfx = this.add.graphics().setDepth(9).setScrollFactor(0);
 
-    this.add.text(16, 560, "Plant with:", { fontFamily: "monospace", fontSize: "11px", color: "#d8d8e6" }).setDepth(7).setScrollFactor(0);
-    this.btnSeedNeon = this.makeButton(110, 554, 150, 24, "1 Neon (x0)", () => this.selectSeed("neon"));
-    this.btnSeedCyber = this.makeButton(268, 554, 150, 24, "2 Cyber (x0)", () => this.selectSeed("cyber"));
-    this.add.text(16, 582, "Click farmer=select | Click empty cell=deselect | Drag=camera | Ctrl+wheel/+/- zoom | -0.10/s", { fontFamily: "monospace", fontSize: "9px", color: "#b8b8c8" }).setDepth(7).setScrollFactor(0);
+    const seedRowY = DEBUG_ENABLED ? 554 : 562;
+    this.add.text(16, seedRowY + 6, "Plant with:", { fontFamily: "monospace", fontSize: "11px", color: "#d8d8e6" }).setDepth(7).setScrollFactor(0);
+    this.btnSeedNeon = this.makeButton(110, seedRowY, 150, 24, "1 Neon (x0)", () => this.selectSeed("neon"));
+    this.btnSeedCyber = this.makeButton(268, seedRowY, 150, 24, "2 Cyber (x0)", () => this.selectSeed("cyber"));
+    this.footerText = this.add.text(16, 582, "Click farmer=select | Click empty cell=deselect | Drag=camera | Ctrl+wheel/+/- zoom | -0.10/s", { fontFamily: "monospace", fontSize: "9px", color: "#b8b8c8" }).setDepth(7).setScrollFactor(0).setVisible(DEBUG_ENABLED);
 
     this.debugText = this.add.text(12, 120, "", { fontFamily: "monospace", fontSize: "10px", color: "#7CFC00", backgroundColor: "#000000aa" }).setDepth(100).setScrollFactor(0).setVisible(false);
   }
 
   private buildHud(): void {
-    this.moneyText = this.add.text(16, 34, "", { ...TEXT_STYLES.label, fontSize: "20px", color: hex(PALETTE.goldenGlow) }).setDepth(6).setScrollFactor(0);
-    this.lastHarvestIcon = this.add.image(302, 44, "icon_apple").setOrigin(0.5).setDepth(7).setScrollFactor(0).setScale(1.4).setVisible(false);
-    this.lastHarvestText = this.add.text(320, 36, "", { ...TEXT_STYLES.muted, fontSize: "10px", color: hex(PALETTE.softSnow) }).setDepth(7).setScrollFactor(0);
-    this.hudText = this.add.text(16, 60, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.softSnow), lineSpacing: 3 }).setDepth(6).setScrollFactor(0);
-    this.energyText = this.add.text(16, 100, "", { ...TEXT_STYLES.label, fontSize: "12px", color: "#4dff88" }).setDepth(6).setScrollFactor(0);
-    this.energyBarBg = this.add.rectangle(246, 107, 220, 12, 0x333344).setOrigin(0, 0.5).setStrokeStyle(1, 0x777788, 0.8).setDepth(6).setScrollFactor(0);
-    this.energyBarFill = this.add.rectangle(246, 107, 220, 12, 0x4dff88).setOrigin(0, 0.5).setDepth(7).setScrollFactor(0);
-    this.warningText = this.add.text(476, 100, "", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.festiveRed) }).setDepth(6).setScrollFactor(0);
-    this.zoomText = this.add.text(476, 118, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0);
-    this.btnMusic = this.makeButton(620, 112, 120, 20, "", () => this.toggleMusic(), 7);
-    this.infoText = this.add.text(622, 360, "", { ...TEXT_STYLES.muted, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 3, wordWrap: { width: 155 } }).setDepth(7).setScrollFactor(0);
+    const moneyY = DEBUG_ENABLED ? 34 : 28;
+    const harvestIconX = DEBUG_ENABLED ? 302 : 180;
+    const harvestIconY = DEBUG_ENABLED ? 44 : 40;
+    const harvestTextX = DEBUG_ENABLED ? 320 : 200;
+    const harvestTextY = DEBUG_ENABLED ? 36 : 30;
+    const energyY = DEBUG_ENABLED ? 100 : 78;
+    const energyBarY = energyY + 7;
+    const musicX = DEBUG_ENABLED ? 620 : 650;
+    const musicY = DEBUG_ENABLED ? 112 : 26;
+    const musicW = DEBUG_ENABLED ? 120 : 126;
+    const musicH = DEBUG_ENABLED ? 20 : 24;
+
+    this.moneyText = this.add.text(16, moneyY, "", { ...TEXT_STYLES.label, fontSize: "20px", color: hex(PALETTE.goldenGlow) }).setDepth(6).setScrollFactor(0);
+    this.lastHarvestIcon = this.add.image(harvestIconX, harvestIconY, "icon_apple").setOrigin(0.5).setDepth(7).setScrollFactor(0).setScale(1.4).setVisible(false);
+    this.lastHarvestText = this.add.text(harvestTextX, harvestTextY, "", { ...TEXT_STYLES.muted, fontSize: "10px", color: hex(PALETTE.softSnow) }).setDepth(7).setScrollFactor(0);
+    this.hudText = this.add.text(16, 60, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.softSnow), lineSpacing: 3 }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.energyText = this.add.text(16, energyY, "", { ...TEXT_STYLES.label, fontSize: "12px", color: "#4dff88" }).setDepth(6).setScrollFactor(0);
+    this.energyBarBg = this.add.rectangle(246, energyBarY, 220, 12, 0x333344).setOrigin(0, 0.5).setStrokeStyle(1, 0x777788, 0.8).setDepth(6).setScrollFactor(0);
+    this.energyBarFill = this.add.rectangle(246, energyBarY, 220, 12, 0x4dff88).setOrigin(0, 0.5).setDepth(7).setScrollFactor(0);
+    this.warningText = this.add.text(476, energyY, "", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.festiveRed) }).setDepth(6).setScrollFactor(0);
+    this.zoomText = this.add.text(476, 118, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.btnMusic = this.makeButton(musicX, musicY, musicW, musicH, "", () => this.toggleMusic(), 7);
+    this.infoText = this.add.text(622, 360, "", { ...TEXT_STYLES.muted, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 3, wordWrap: { width: 155 } }).setDepth(7).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.feedbackText = this.add.text(310, 542, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.goldenGlow) }).setOrigin(0.5).setDepth(20).setScrollFactor(0);
   }
 
@@ -409,14 +443,14 @@ export class GameScene extends Phaser.Scene {
 
   private registerFocusTargets(): void {
     this.focusTargets = [
-      { id: "btn-buy", getRect: () => this.btnBuy.bg, getLabel: () => this.btnBuy.label, onActivate: () => this.openPanel("buy"), enabled: () => true, visible: () => true },
-      { id: "btn-sell", getRect: () => this.btnSell.bg, getLabel: () => this.btnSell.label, onActivate: () => this.openPanel("sell"), enabled: () => true, visible: () => true },
-      { id: "btn-status", getRect: () => this.btnStatus.bg, getLabel: () => this.btnStatus.label, onActivate: () => this.openPanel("status"), enabled: () => true, visible: () => true },
-      { id: "btn-home", getRect: () => this.btnHome.bg, getLabel: () => this.btnHome.label, onActivate: () => this.onRest(), enabled: () => true, visible: () => true },
-      { id: "zone-terminal", getRect: () => this.terminalBg, getLabel: () => this.btnBuy.label, onActivate: () => this.openPanel("buy"), enabled: () => true, visible: () => true },
-      { id: "action-plant", getRect: () => this.btnActionPlant.bg, getLabel: () => this.btnActionPlant.label, onActivate: () => this.togglePlantMode(), enabled: () => this.farmerSelected, visible: () => true },
-      { id: "action-home", getRect: () => this.btnActionGoHome.bg, getLabel: () => this.btnActionGoHome.label, onActivate: () => this.goToCasaAction(), enabled: () => this.farmerSelected, visible: () => true },
-      { id: "action-terminal", getRect: () => this.btnActionGoTerminal.bg, getLabel: () => this.btnActionGoTerminal.label, onActivate: () => this.goToTerminalAction(), enabled: () => this.farmerSelected, visible: () => true },
+      { id: "btn-buy", getRect: () => this.btnBuy.bg, getLabel: () => this.btnBuy.label, onActivate: () => this.openPanel("buy"), enabled: () => DEBUG_ENABLED, visible: () => DEBUG_ENABLED },
+      { id: "btn-sell", getRect: () => this.btnSell.bg, getLabel: () => this.btnSell.label, onActivate: () => this.openPanel("sell"), enabled: () => DEBUG_ENABLED, visible: () => DEBUG_ENABLED },
+      { id: "btn-status", getRect: () => this.btnStatus.bg, getLabel: () => this.btnStatus.label, onActivate: () => this.openPanel("status"), enabled: () => DEBUG_ENABLED, visible: () => DEBUG_ENABLED },
+      { id: "btn-home", getRect: () => this.btnHome.bg, getLabel: () => this.btnHome.label, onActivate: () => this.onRest(), enabled: () => DEBUG_ENABLED, visible: () => DEBUG_ENABLED },
+      { id: "zone-terminal", getRect: () => this.terminalBg, getLabel: () => this.terminalLabel, onActivate: () => this.openPanel("buy"), enabled: () => true, visible: () => true },
+      { id: "action-plant", getRect: () => this.btnActionPlant.bg, getLabel: () => this.btnActionPlant.label, onActivate: () => this.togglePlantMode(), enabled: () => this.farmerSelected, visible: () => DEBUG_ENABLED && this.farmerSelected },
+      { id: "action-home", getRect: () => this.btnActionGoHome.bg, getLabel: () => this.btnActionGoHome.label, onActivate: () => this.goToCasaAction(), enabled: () => this.farmerSelected, visible: () => DEBUG_ENABLED && this.farmerSelected },
+      { id: "action-terminal", getRect: () => this.btnActionGoTerminal.bg, getLabel: () => this.btnActionGoTerminal.label, onActivate: () => this.goToTerminalAction(), enabled: () => this.farmerSelected, visible: () => DEBUG_ENABLED && this.farmerSelected },
       { id: "seed-neon", getRect: () => this.btnSeedNeon.bg, getLabel: () => this.btnSeedNeon.label, onActivate: () => this.selectSeed("neon"), enabled: () => true, visible: () => true },
       { id: "seed-cyber", getRect: () => this.btnSeedCyber.bg, getLabel: () => this.btnSeedCyber.label, onActivate: () => this.selectSeed("cyber"), enabled: () => true, visible: () => true },
       { id: "panel-close", getRect: () => this.panelClose.bg, getLabel: () => this.panelClose.label, onActivate: () => this.closePanel(), enabled: () => true, visible: () => this.activePanel !== "none" },
@@ -1105,12 +1139,17 @@ export class GameScene extends Phaser.Scene {
       this.lastHarvestIcon.setVisible(false);
       this.lastHarvestText.setText("");
     }
-    this.hudText.setText(
-      `Day ${this.state.day} | Energy ${energy.toFixed(2)} / ${max.toFixed(0)} | ${this.state.plots.length} plots\n` +
-      `Seeds  neon:${invNeon} cyber:${invCyber}   |   ${soundManager.label()}`
-    );
+    if (DEBUG_ENABLED) {
+      this.hudText.setVisible(true).setText(
+        `Day ${this.state.day} | Energy ${energy.toFixed(2)} / ${max.toFixed(0)} | ${this.state.plots.length} plots\n` +
+        `Seeds  neon:${invNeon} cyber:${invCyber}   |   ${soundManager.label()}`
+      );
+      this.zoomText.setVisible(true).setText(`Zoom x${this.zoomLevel}  ${this.plantMode ? "[PLANT MODE]" : ""}`);
+    } else {
+      this.hudText.setVisible(false);
+      this.zoomText.setVisible(false);
+    }
     this.energyText.setText(`Energy ${energy.toFixed(2)} (${status})`);
-    this.zoomText.setText(`Zoom x${this.zoomLevel}  ${this.plantMode ? "[PLANT MODE]" : ""}`);
     const musicMuted = soundManager.isMusicMuted();
     this.btnMusic.label.setText(soundManager.musicLabel());
     this.btnMusic.bg.setFillStyle(musicMuted ? 0x2a1a22 : 0x1a2f3f);
@@ -1140,6 +1179,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private renderActionHints(): void {
+    if (!DEBUG_ENABLED) {
+      this.farmerPanelTitle.setVisible(false);
+      this.actionHintText.setVisible(false);
+      this.infoText.setVisible(false);
+      this.setActionButtonsVisible(false);
+      return;
+    }
+    this.farmerPanelTitle.setVisible(true);
+    this.actionHintText.setVisible(true);
     if (!this.farmerSelected) {
       this.actionHintText.setText("Click the farmer to select.\nThen use actions here.");
       this.setActionButtonsVisible(false);
@@ -1156,8 +1204,7 @@ export class GameScene extends Phaser.Scene {
   private setActionButtonsVisible(visible: boolean): void {
     const btns = [this.btnActionPlant, this.btnActionGoHome, this.btnActionGoTerminal];
     for (const b of btns) {
-      b.bg.setVisible(visible); b.label.setVisible(visible);
-      if (visible) b.bg.setInteractive({ useHandCursor: true }); else b.bg.disableInteractive();
+      this.setButtonActive(b, visible);
     }
     this.btnActionPlant.label.setText(this.plantMode ? "Exit Plant Mode" : "Plant (mode)");
   }
