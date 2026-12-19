@@ -144,7 +144,7 @@ export class GameScene extends Phaser.Scene {
   private uiCam!: Phaser.Cameras.Scene2D.Camera;
   private farmerHover = false;
   private zoomText!: Phaser.GameObjects.Text;
-  private musicText!: Phaser.GameObjects.Text;
+  private btnMusic!: Btn;
   private lastEnergyWarnEvent: SoundEventId | null = null;
   private lastDebugCheck = 0;
 
@@ -327,7 +327,7 @@ export class GameScene extends Phaser.Scene {
     this.energyBarFill = this.add.rectangle(246, 107, 220, 12, 0x4dff88).setOrigin(0, 0.5).setDepth(7).setScrollFactor(0);
     this.warningText = this.add.text(476, 100, "", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.festiveRed) }).setDepth(6).setScrollFactor(0);
     this.zoomText = this.add.text(476, 118, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0);
-    this.musicText = this.add.text(476, 134, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.goldenGlow) }).setDepth(6).setScrollFactor(0);
+    this.btnMusic = this.makeButton(620, 112, 120, 20, "", () => this.toggleMusic(), 7);
     this.infoText = this.add.text(622, 360, "", { ...TEXT_STYLES.muted, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 3, wordWrap: { width: 155 } }).setDepth(7).setScrollFactor(0);
     this.feedbackText = this.add.text(310, 542, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.goldenGlow) }).setOrigin(0.5).setDepth(20).setScrollFactor(0);
   }
@@ -852,6 +852,7 @@ export class GameScene extends Phaser.Scene {
     soundManager.toggleMusicMute();
     this.setFeedback(soundManager.musicLabel());
     this.renderHud();
+    if (!soundManager.isMusicMuted()) soundManager.playMusic("theme");
   }
 
   private goToCasaAction(): void {
@@ -985,7 +986,10 @@ export class GameScene extends Phaser.Scene {
     );
     this.energyText.setText(`Energy ${energy.toFixed(2)} (${status})`);
     this.zoomText.setText(`Zoom x${this.zoomLevel}  ${this.plantMode ? "[PLANT MODE]" : ""}`);
-    this.musicText.setText(soundManager.musicLabel());
+    const musicMuted = soundManager.isMusicMuted();
+    this.btnMusic.label.setText(soundManager.musicLabel());
+    this.btnMusic.bg.setFillStyle(musicMuted ? 0x2a1a22 : 0x1a2f3f);
+    this.btnMusic.bg.setStrokeStyle(1, musicMuted ? PALETTE.festiveRed : PALETTE.goldenGlow, 0.9);
 
     const ratio = max > 0 ? Phaser.Math.Clamp(energy / max, 0, 1) : 0;
     this.energyBarFill.width = 220 * ratio;
