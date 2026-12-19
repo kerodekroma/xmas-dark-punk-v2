@@ -302,6 +302,7 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - [x] `GameScene` usa sprites PNG de riego (`waterSprites`) en vez de un rombo Graphics; color de parcela regada cian en etapa 0 y magenta en etapa 1; los sprites se limpian al avanzar día/cosechar.
 - [x] Pixel-art de productos: al sembrar aparecen solo unas motas sutiles de píxeles en la parcela (`overlay_planted.png`, semilla enterrada + chispas de tierra) como primer paso del ciclo — NO iconos de producto; al cosechar aparece el icono real del producto (pop + subida + fade) y el HUD muestra de forma persistente `Last harvest:` con su icono y nombre. Corrección `6322ff7`: se retiraron los 3 iconos de drops del paso de siembra porque no corresponden a ese momento.
 - [x] `BootScene` carga los dos nuevos overlays; manifest registrado bajo `waterOverlays`.
+- [x] Corrección `offset-semillas`: `pulsePlot` dibujaba una elipse de `TILE_W+8`/`TILE_H+6` que se escalaba a 1.6x y se leía como un círculo corrido al sembrar/regar/cosechar. Ahora es un rombo pegado al borde exacto del tile (24x12) con fade, sin expansión.
 
 ### Evidencia
 - `python scripts/gen_pixel_art.py` → `QA PASS (binary alpha OK)` (41 PNGs, paleta 6 colores).

@@ -674,13 +674,12 @@ export class GameScene extends Phaser.Scene {
     const p = this.cellToWorld(coord.col, coord.row);
     const ring = this.add.graphics().setDepth(900);
     this.registerWorldObject(ring);
-    ring.lineStyle(2, color, 1);
-    ring.strokeEllipse(p.x, p.y, TILE_W + 8, TILE_H + 6);
+    // Ring hugs the exact tile footprint: no enlarged ellipse/circle offset.
+    this.drawDiamond(ring, p.x, p.y, TILE_W, TILE_H, 0x000000, color, 1, 0);
+    this.drawDiamond(ring, p.x, p.y, TILE_W - 3, TILE_H - 2, color, color, 0.35, 0.12);
     this.tweens.add({
       targets: ring,
       alpha: 0,
-      scaleX: 1.6,
-      scaleY: 1.6,
       duration: 260,
       ease: "Quad.Out",
       onComplete: () => ring.destroy(),
