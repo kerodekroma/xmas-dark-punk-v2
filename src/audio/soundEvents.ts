@@ -79,11 +79,20 @@ export function sfxLabel(muted: boolean): string {
   return muted ? SFX_LABEL_OFF : SFX_LABEL_ON;
 }
 
+/** English-only HUD labels for the independent music toggle. */
+export const MUSIC_LABEL_ON = "Music: ON";
+export const MUSIC_LABEL_OFF = "Music: OFF";
+
 export function musicLabel(muted: boolean): string {
-  return muted ? "Music: OFF" : "Music: ON";
+  return muted ? MUSIC_LABEL_OFF : MUSIC_LABEL_ON;
 }
 
 export function toggleMute(muted: boolean): boolean {
+  return !muted;
+}
+
+/** Music mute is independent from SFX mute. */
+export function toggleMusicMuted(muted: boolean): boolean {
   return !muted;
 }
 

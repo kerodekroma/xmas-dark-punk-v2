@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  MUSIC_LABEL_OFF,
+  MUSIC_LABEL_ON,
   SFX_LABEL_OFF,
   SFX_LABEL_ON,
   SOUND_ASSET_NAMES,
@@ -16,7 +18,9 @@ import {
   markEventPlayed,
   plantEventFor,
   sfxLabel,
+  musicLabel,
   toggleMute,
+  toggleMusicMuted,
 } from "./soundEvents.ts";
 import { createSoundManager, eventBucket } from "./soundManager.ts";
 
@@ -147,4 +151,39 @@ test("manager: shared-clock cooldown prevents drag-style spam", () => {
   assert.deepEqual(Object.values(manager.cooldownSnapshot()), [0, 90]);
   manager.dispose();
   assert.equal(fake.counters.disposes, 1);
+});
+
+test("music toggle is independent from SFX mute (English-only labels)", () => {
+  assert.equal(MUSIC_LABEL_ON, "Music: ON");
+  assert.equal(MUSIC_LABEL_OFF, "Music: OFF");
+  assert.equal(musicLabel(false), "Music: ON");
+  assert.equal(musicLabel(true), "Music: OFF");
+  assert.equal(toggleMusicMuted(false), true);
+  assert.equal(toggleMusicMuted(true), false);
+
+  const fake = makeFakePlayer();
+  const manager = createSoundManager(fake.player);
+  manager.unlock();
+
+  // SFX mute must not touch music, and vice versa.
+  manager.toggleMute();
+  assert.equal(manager.isMuted(), true, "SFX muted");
+  assert.equal(manager.isMusicMuted(), false, "music still on");
+  assert.equal(manager.label(), "SFX: OFF");
+  assert.equal(manager.musicLabel(), "Music: ON");
+
+  manager.toggleMusicMute();
+  assert.equal(manager.isMusicMuted(), true, "music muted");
+  assert.equal(manager.isMuted(), true, "SFX remains muted");
+  assert.equal(manager.musicLabel(), "Music: OFF");
+
+  manager.toggleMute();
+  assert.equal(manager.isMuted(), false, "SFX back on");
+  assert.equal(manager.isMusicMuted(), true, "music stays muted");
+  assert.equal(manager.label(), "SFX: ON");
+  assert.equal(manager.musicLabel(), "Music: OFF");
+
+  manager.toggleMusicMute();
+  assert.equal(manager.isMusicMuted(), false);
+  assert.equal(manager.musicLabel(), "Music: ON");
 });

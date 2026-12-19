@@ -14,6 +14,7 @@ import {
   sfxLabel,
   musicLabel,
   toggleMute,
+  toggleMusicMuted,
 } from "./soundEvents.ts";
 
 export interface SoundManager {
@@ -25,6 +26,9 @@ export interface SoundManager {
   playMusic(soundName: string): void;
   toggleMute(): boolean;
   isMuted(): boolean;
+  /** Toggle background music independently from SFX. Returns true when muted. */
+  toggleMusicMute(): boolean;
+  isMusicMuted(): boolean;
   /** English-only HUD label. */
   label(): string;
   /** English-only HUD label for SFX. */
@@ -75,13 +79,21 @@ export function createSoundManager(
 
     toggleMute(): boolean {
       muted = toggleMute(muted);
-      musicMuted = !musicMuted;
       if (!muted) wake();
       return muted;
     },
 
     isMuted(): boolean {
       return muted;
+    },
+
+    toggleMusicMute(): boolean {
+      musicMuted = toggleMusicMuted(musicMuted);
+      return musicMuted;
+    },
+
+    isMusicMuted(): boolean {
+      return musicMuted;
     },
 
     sfxLabel(): string {

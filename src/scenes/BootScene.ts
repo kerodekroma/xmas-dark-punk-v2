@@ -81,7 +81,7 @@ export class BootScene extends Phaser.Scene {
         "Click an empty cell to deselect. Drag on field = pan camera.",
         "Ctrl+wheel or Ctrl+/- = zoom. 1/2 seed, B/V/I/C panels, ESC closes.",
         "Energy -0.10/s. HOME rests (day+1) and restores energy.",
-        "M toggles sound (SFX: ON / SFX: OFF).",
+        "M toggles SFX, Shift+M toggles music (ON / OFF).",
       ].join("\n"),
       {
         fontFamily: "monospace",
