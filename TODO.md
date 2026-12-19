@@ -259,3 +259,33 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 ### Handoff
 - Este reporte (`T12.1`) es el único que debe leerse para continuar el trabajo sobre música y limpieza de handoff.
 - Para nuevas tareas, consultar siempre `docs/BUSINESS_RULES.md` (reglas canónicas), `TODO.md` (follow-ups pendientes) y el último reporte de opencode (`T12.1-opencode-output.md` o el último en la cadena).
+
+---
+
+## T12.2 — Auditoría estado actual vs. baseline V2 + fix visual + música independiente (2026-12-19)
+
+**Estado:** DONE — 34/34 tests · typecheck exit 0 · build OK · árbol limpio.
+
+### Alcance
+- [x] Fix visual `GameScene`: el hover/selección de parcela usaba un rombo agrandado (`+6/+8`) que se leía como un "círculo de offset"; ahora el hover usa el tamaño exacto de la celda y la selección un marco pegado al borde.
+- [x] Resaltado del granjero: indicador dedicado (aro isométrico + halo pulsante + flecha en capa de profundidad alta), separado del `setTint` que lavaba el pixel-art; hover cian sutil vs. selección dorada.
+- [x] Música independiente: `Shift+M` usa `toggleMusicMute()` (antes compartía el mute de SFX); `soundManager` mantiene `muted` y `musicMuted` por separado; HUD con `Music: ON/OFF`; etiquetas en inglés.
+- [x] Docs: `BUSINESS_RULES.md` registra la música como resuelta y el toggle independiente.
+- [x] Limpieza: se eliminó `scripts/tmp_fix2.cjs` (parche one-off ya aplicado). `scripts/create-obsidian-report.mjs` SE MANTIENE: lo usa `npm run report` en `package.json`.
+
+### Auditoría vs. baseline V2 (resultado)
+- ✅ **Core:** `$10`, día `1`, energía `100/100`, Neon `x10` ($1) / Cyber `x0` ($10), 6 productos con precios canónicos, siembra independiente por semilla, ciclo día+riego, rescate `$1`, grilla `180x180` sparse, drenaje `-0.10/1000ms`.
+- ✅ **Storage:** adapter + tests intactos, pausado en `GameScene` (modo memoria).
+- ✅ **Escenas/UI:** 800x600, `BootScene` bienvenida, cámara `2.00x–4.00x`, selección zoom-safe del granjero, drag cámara/siembra, paneles Buy/Sell/Status, `moneyText` aislado, minimapa inferior derecho, English-only.
+- ✅ **Assets:** `scripts/gen_pixel_art.py` + sprites granjero (idle/walk), cultivos e iconos de los 6 productos.
+- ✅ **Audio:** capa desacoplada con `chirp` (18 SFX), `SFX: ON/OFF` con `M`, música ambiental resuelta con `Music: ON/OFF` con `Shift+M`.
+- ⚠️ **Aclaración:** el enunciado de la auditoría marcaba la música como "pendiente", pero el código ya la implementaba (T12.1) y ahora quedó además independiente (T12.2). Se documentó el estado real en vez de revertirlo.
+
+### Evidencia
+- `npm run test` → 34 tests, 34 pass, 0 fail.
+- `npm run typecheck` → `tsc --noEmit`, exit 0.
+- `npm run build` → `vite v8.4.2`, 20 módulos, `dist/assets/index-D0q8GB_h.js` 1,612.16 kB (gzip 430.38 kB), `* built in 1.59s`. Único aviso: chunks >500 kB (no error).
+- Commits: `5104413` (fix scene), `f95baff` (música independiente), `79f4d6f` (docs), `0dd221e` (limpieza).
+
+### Handoff
+- Estado verde. Para la siguiente tarea: `docs/BUSINESS_RULES.md` (reglas canónicas), este reporte y el `git log` reciente.
