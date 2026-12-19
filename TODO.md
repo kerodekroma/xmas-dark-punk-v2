@@ -311,3 +311,30 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run typecheck` → exit 0.
 - `npm run build` → OK (solo aviso de chunks >500 kB).
 - Commits: `e239e29` (HUD música), `04c75b8` (riego/cultivos), `16adcbe` (iconos producto).
+
+---
+
+## T13.1 — Fix de offset vertical en cultivos/riego al regar y en día 2+ (2026-12-19)
+
+**Estado:** DONE — 34/34 tests · typecheck exit 0 · build OK · `src/core/` y `src/storage/` intactos.
+
+### Causa raíz exacta
+1. **Offset vertical en overlays de riego (`syncWaterSprite`):** `overlay_watered_1.png` y `overlay_watered_2.png` son sprites `24x24` diseñados sobre el mismo lienzo que la tierra del cultivo (rombo `24x12` en filas `10..21`, borde inferior `y=22`, 2 px transparentes en `y=22..23`). Al anclarlos con `setOrigin(0.5, 1)` en `(x, y - 2)`, las gotas (`y=11..16`) y el ripple (`y=7..10`) flotaban ~10 px por encima del tile (visible en `findings/offset-2.png` y `findings/offset-semillas.png`).
+2. **Desajuste de claves de textura de cultivos (`textureKeyForCrop` vs `BootScene.ts`):** `BootScene.ts` carga `crop_${seed}_{growing0|growing1|ready}`, mientras `GameScene.ts` pedía `crop_${seed}_{0|1|2}`; `this.textures.exists(texKey)` devolvía siempre `false` y los sprites de cultivo nunca se dibujaban.
+3. **Offset vertical en sprites de cultivo (`syncCropSprite`):** aunque las claves coincidieran, estaban anclados con `setOrigin(0.5, 1)` en `(x, y - 6)`, desplazando la base de la tierra 14 px arriba respecto al vértice inferior del tile (`y + TILE_H / 2 = y + 6`).
+4. **Orden de capas (`depth`) y limpieza de tweens:** `waterSprites` (`450`), `overlayGfx` (`2`) y `cursorGfx` (`1`) quedaban bajo `cropSprites` (`500`, que trae rombo de tierra opaco). Además `overlay_planted` usaba `origin (0.5, 0.5)` en `(p.x, p.y)` a depth `460`, `pulseCrop` no restauraba posición/escala al cancelar o terminar el tween, y `onShutdown` no limpiaba `waterSprites`.
+
+### Alcance
+- [x] Helper único en `src/scenes/GameScene.ts`: `getCellAnchor(col, row)` (`centerX/centerY` y `baseX/baseY = centerY + TILE_H / 2`) + `applyPlotSpriteAnchor(img, anchor)` usando `origin (0.5, 22 / 24)` sin mezclar `displayOrigin`.
+- [x] Reutilizado para `cropSprites`, `waterSprites` (`overlay_watered_1/2`), `overlay_planted`, `pulseCrop`, `pulsePlot`, brillo `ready` y cursor hover/selección (día 1, día 2+, estado `ready` y zoom `2x–4x`).
+- [x] `textureKeyForCrop` corregido a `crop_${seed}_{growing0|growing1|ready}`.
+- [x] Capas ordenadas de forma consistente (todas bajo el granjero en `1000+row`): `DEPTH_CROP_BASE=500` (+ fracción por `row`), `DEPTH_PLANT_FX=540`, `DEPTH_WATER_OVERLAY=550`, `DEPTH_READY_GLOW=560` (incluye borde cian/magenta para diferenciar riego etapa 0 vs etapa 1 sobre la tierra del cultivo), `DEPTH_CURSOR=570`.
+- [x] `pulseCrop` mata tweens previos y restaura escala + anclaje en `onComplete`; `onShutdown` y los bucles de limpieza matan tweens y destruyen tanto `cropSprites` como `waterSprites`.
+- [x] Sin cambios en `src/core/`, `src/storage/`, `scripts/gen_pixel_art.py` ni PNGs; pausa temporal de `localStorage` intacta; 100 % inglés en UI; cero `any`.
+
+### Evidencia
+- `npm run test` → 34 tests, 34 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0.
+- `npm run build` (`vite build`) → `dist/assets/index-DqyLvFIP.js` 1,615.60 kB (gzip 431.22 kB), built in 2.40s (solo aviso de chunks >500 kB).
+- Sanidad `any` en `src/` → sin coincidencias.
+
