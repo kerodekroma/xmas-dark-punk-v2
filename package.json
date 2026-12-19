@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/core/core.test.ts src/storage/storage.test.ts src/audio/audio.test.ts src/config/debug.test.ts",
+    "test": "node --experimental-strip-types --test src/core/core.test.ts src/storage/storage.test.ts src/audio/audio.test.ts src/config/debug.test.ts src/ui/energyBattery.test.ts",
     "audio:build": "node .opencode/skills/chirp-main/bin/chirp.js build src/audio/sounds.cx.js --out public/assets/audio --mono --no-preview",
     "report": "node scripts/create-obsidian-report.mjs",
     "hooks:install": "git config core.hooksPath .githooks",

@@ -32,7 +32,7 @@ import {
   type ProductId,
   type SeedId,
 } from "../core/index.ts";
-import { PALETTE, TEXT_STYLES, UI_HEIGHT, UI_WIDTH, hex } from "../ui/theme.ts";
+import { PALETTE, TEXT_STYLES, UI_HEIGHT, UI_WIDTH, buildEnergyBatteryView, hex } from "../ui/index.ts";
 
 export const GAME_SCENE_KEY = "GameScene";
 
@@ -68,6 +68,18 @@ const DEPTH_WATER_OVERLAY = 550;
 const DEPTH_READY_GLOW = 560;
 const DEPTH_CURSOR = 570;
 
+// Compact top HUD layout (800x600) and battery-style energy indicator geometry.
+const HUD_ROW_CENTER_Y = 54;
+const HUD_BATTERY_X = 532;
+const HUD_BATTERY_W = 72;
+const HUD_BATTERY_H = 24;
+const HUD_BATTERY_PAD = 3;
+const HUD_BATTERY_INNER_X = HUD_BATTERY_X + HUD_BATTERY_PAD;
+const HUD_BATTERY_INNER_W = HUD_BATTERY_W - HUD_BATTERY_PAD * 2;
+const HUD_BATTERY_INNER_H = HUD_BATTERY_H - HUD_BATTERY_PAD * 2;
+const HUD_BATTERY_CAP_W = 6;
+const HUD_BATTERY_CAP_H = 12;
+
 interface CellAnchor {
   centerX: number;
   centerY: number;
@@ -100,12 +112,14 @@ export class GameScene extends Phaser.Scene {
   private lastHarvest: ProductId | null = null;
   private activePanel: PanelName = "none";
   private moneyText!: Phaser.GameObjects.Text;
+  private dayText!: Phaser.GameObjects.Text;
   private lastHarvestText!: Phaser.GameObjects.Text;
   private lastHarvestIcon!: Phaser.GameObjects.Image;
   private hudText!: Phaser.GameObjects.Text;
   private energyText!: Phaser.GameObjects.Text;
-  private energyBarBg!: Phaser.GameObjects.Rectangle;
-  private energyBarFill!: Phaser.GameObjects.Rectangle;
+  private energyBatteryBg!: Phaser.GameObjects.Rectangle;
+  private energyBatteryCap!: Phaser.GameObjects.Rectangle;
+  private energyBatteryFill!: Phaser.GameObjects.Rectangle;
   private warningText!: Phaser.GameObjects.Text;
   private infoText!: Phaser.GameObjects.Text;
   private feedbackText!: Phaser.GameObjects.Text;
@@ -325,11 +339,11 @@ export class GameScene extends Phaser.Scene {
     this.add.rectangle(700, 342, 170, FIELD_VIEW.h + 8, 0x14141c).setStrokeStyle(1, PALETTE.pulsePink, 0.35).setDepth(5).setScrollFactor(0);
     this.footerBg = this.add.rectangle(UI_WIDTH / 2, 588, UI_WIDTH - 20, 24, 0x101018).setStrokeStyle(1, 0x333344, 0.8).setDepth(5).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.add.rectangle(FIELD_VIEW.x + FIELD_VIEW.w / 2, FIELD_VIEW.y + FIELD_VIEW.h / 2, FIELD_VIEW.w + 8, FIELD_VIEW.h + 8).setStrokeStyle(1, 0x333344, 0.8).setDepth(6).setScrollFactor(0);
-    this.headerTitleText = this.add.text(16, 10, "XMAS DARK PUNK - T11 (selection / zoom / minimap)", { ...TEXT_STYLES.label, fontSize: "12px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
-    this.btnBuy = this.makeButton(430, 10, 84, 24, "Buy", () => this.openPanel("buy"));
-    this.btnSell = this.makeButton(520, 10, 74, 24, "Sell", () => this.openPanel("sell"));
-    this.btnStatus = this.makeButton(600, 10, 74, 24, "Status", () => this.openPanel("status"));
-    this.btnHome = this.makeButton(680, 10, 100, 24, "HOME (day+)", () => this.onRest());
+    this.headerTitleText = this.add.text(16, 12, "XMAS DARK PUNK - T11 (selection / zoom / minimap)", { ...TEXT_STYLES.label, fontSize: "12px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.btnBuy = this.makeButton(430, 10, 84, 22, "Buy", () => this.openPanel("buy"));
+    this.btnSell = this.makeButton(520, 10, 74, 22, "Sell", () => this.openPanel("sell"));
+    this.btnStatus = this.makeButton(600, 10, 74, 22, "Status", () => this.openPanel("status"));
+    this.btnHome = this.makeButton(680, 10, 100, 22, "HOME (day+)", () => this.onRest());
     for (const b of [this.btnBuy, this.btnSell, this.btnStatus, this.btnHome]) {
       this.setButtonActive(b, DEBUG_ENABLED);
     }
@@ -370,28 +384,49 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildHud(): void {
-    const moneyY = DEBUG_ENABLED ? 34 : 28;
-    const harvestIconX = DEBUG_ENABLED ? 302 : 180;
-    const harvestIconY = DEBUG_ENABLED ? 44 : 40;
-    const harvestTextX = DEBUG_ENABLED ? 320 : 200;
-    const harvestTextY = DEBUG_ENABLED ? 36 : 30;
-    const energyY = DEBUG_ENABLED ? 100 : 78;
-    const energyBarY = energyY + 7;
-    const musicX = DEBUG_ENABLED ? 620 : 650;
-    const musicY = DEBUG_ENABLED ? 112 : 26;
-    const musicW = DEBUG_ENABLED ? 120 : 126;
-    const musicH = DEBUG_ENABLED ? 20 : 24;
+    const rowY = HUD_ROW_CENTER_Y;
+    const dividers = this.add.graphics().setDepth(6).setScrollFactor(0);
+    dividers.lineStyle(1, 0x3b3b55, 0.7);
+    for (const dx of [122, 290, 416, 626]) {
+      dividers.lineBetween(dx, rowY - 22, dx, rowY + 22);
+    }
 
-    this.moneyText = this.add.text(16, moneyY, "", { ...TEXT_STYLES.label, fontSize: "20px", color: hex(PALETTE.goldenGlow) }).setDepth(6).setScrollFactor(0);
-    this.lastHarvestIcon = this.add.image(harvestIconX, harvestIconY, "icon_apple").setOrigin(0.5).setDepth(7).setScrollFactor(0).setScale(1.4).setVisible(false);
-    this.lastHarvestText = this.add.text(harvestTextX, harvestTextY, "", { ...TEXT_STYLES.muted, fontSize: "10px", color: hex(PALETTE.softSnow) }).setDepth(7).setScrollFactor(0);
-    this.hudText = this.add.text(16, 60, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.softSnow), lineSpacing: 3 }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
-    this.energyText = this.add.text(16, energyY, "", { ...TEXT_STYLES.label, fontSize: "12px", color: "#4dff88" }).setDepth(6).setScrollFactor(0);
-    this.energyBarBg = this.add.rectangle(246, energyBarY, 220, 12, 0x333344).setOrigin(0, 0.5).setStrokeStyle(1, 0x777788, 0.8).setDepth(6).setScrollFactor(0);
-    this.energyBarFill = this.add.rectangle(246, energyBarY, 220, 12, 0x4dff88).setOrigin(0, 0.5).setDepth(7).setScrollFactor(0);
-    this.warningText = this.add.text(476, energyY, "", { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.festiveRed) }).setDepth(6).setScrollFactor(0);
-    this.zoomText = this.add.text(476, 118, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
-    this.btnMusic = this.makeButton(musicX, musicY, musicW, musicH, "", () => this.toggleMusic(), 7);
+    this.moneyText = this.add.text(24, rowY, "", { ...TEXT_STYLES.label, fontSize: "24px", color: hex(PALETTE.goldenGlow) }).setOrigin(0, 0.5).setDepth(6).setScrollFactor(0);
+    this.lastHarvestIcon = this.add.image(152, rowY, "icon_apple").setOrigin(0.5).setDepth(7).setScrollFactor(0).setScale(1.4).setVisible(false);
+    this.lastHarvestText = this.add.text(178, rowY, "", { ...TEXT_STYLES.muted, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 2 }).setOrigin(0, 0.5).setDepth(7).setScrollFactor(0);
+    this.dayText = this.add.text(310, rowY, "", { ...TEXT_STYLES.label, fontSize: "18px", color: hex(PALETTE.softSnow) }).setOrigin(0, 0.5).setDepth(6).setScrollFactor(0);
+    this.energyText = this.add.text(434, rowY, "", { ...TEXT_STYLES.label, fontSize: "13px", color: "#4dff88" }).setOrigin(0, 0.5).setDepth(6).setScrollFactor(0);
+
+    // Battery-style energy indicator (body + right terminal + proportional fill + cell ticks).
+    this.energyBatteryBg = this.add.rectangle(HUD_BATTERY_X, rowY, HUD_BATTERY_W, HUD_BATTERY_H, 0x161622)
+      .setOrigin(0, 0.5)
+      .setStrokeStyle(2, PALETTE.softSnow, 0.85)
+      .setDepth(6)
+      .setScrollFactor(0);
+    this.energyBatteryCap = this.add.rectangle(HUD_BATTERY_X + HUD_BATTERY_W, rowY, HUD_BATTERY_CAP_W, HUD_BATTERY_CAP_H, PALETTE.softSnow, 0.85)
+      .setOrigin(0, 0.5)
+      .setDepth(6)
+      .setScrollFactor(0);
+    this.energyBatteryFill = this.add.rectangle(HUD_BATTERY_INNER_X, rowY, HUD_BATTERY_INNER_W, HUD_BATTERY_INNER_H, 0x4dff88)
+      .setOrigin(0, 0.5)
+      .setDepth(7)
+      .setScrollFactor(0);
+    const batteryTicks = this.add.graphics().setDepth(8).setScrollFactor(0);
+    batteryTicks.lineStyle(1, PALETTE.deepNight, 0.45);
+    for (const frac of [0.25, 0.5, 0.75]) {
+      const tx = Math.round(HUD_BATTERY_INNER_X + HUD_BATTERY_INNER_W * frac);
+      batteryTicks.lineBetween(tx, rowY - HUD_BATTERY_INNER_H / 2, tx, rowY + HUD_BATTERY_INNER_H / 2);
+    }
+
+    this.btnMusic = this.makeButton(644, rowY - 14, 128, 28, "", () => this.toggleMusic(), 7);
+    this.hudText = this.add.text(16, 76, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 2 }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.zoomText = this.add.text(16, 108, "", { ...TEXT_STYLES.label, fontSize: "11px", color: hex(PALETTE.electricBlue) }).setDepth(6).setScrollFactor(0).setVisible(DEBUG_ENABLED);
+    this.warningText = this.add.text(
+      DEBUG_ENABLED ? 434 : UI_WIDTH / 2,
+      DEBUG_ENABLED ? 108 : 98,
+      "",
+      { fontFamily: "monospace", fontSize: "12px", color: hex(PALETTE.festiveRed) },
+    ).setOrigin(DEBUG_ENABLED ? 0 : 0.5, 0.5).setDepth(6).setScrollFactor(0);
     this.infoText = this.add.text(622, 360, "", { ...TEXT_STYLES.muted, fontSize: "11px", color: hex(PALETTE.softSnow), lineSpacing: 3, wordWrap: { width: 155 } }).setDepth(7).setScrollFactor(0).setVisible(DEBUG_ENABLED);
     this.feedbackText = this.add.text(310, 542, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.goldenGlow) }).setOrigin(0.5).setDepth(20).setScrollFactor(0);
   }
@@ -437,7 +472,7 @@ export class GameScene extends Phaser.Scene {
       const warn = energyWarningEvent(next.energy);
       if (warn && warn !== this.lastEnergyWarnEvent) { this.lastEnergyWarnEvent = warn; soundManager.play(warn); }
       if (warn === null) this.lastEnergyWarnEvent = null;
-      if (next.energy.current <= 0) this.warningText.setText("WARNING: Energy at 0. Go HOME.");
+      if (next.energy.current <= 0) this.warningText.setText("WARNING: Energy at 0. Go HOME to rest.");
     }
   }
 
@@ -1126,11 +1161,10 @@ export class GameScene extends Phaser.Scene {
   private renderHud(): void {
     const invNeon = getItemCount(this.state.inventory, seedItemId("neon"));
     const invCyber = getItemCount(this.state.inventory, seedItemId("cyber"));
-    const energy = this.state.energy.current;
-    const max = this.state.energy.max;
-    const status = getEnergyStatus(this.state.energy);
+    const battery = buildEnergyBatteryView(this.state.energy);
 
     this.moneyText.setText(`$${this.state.economy.money}`);
+    this.dayText.setText(`Day ${this.state.day}`);
     if (this.lastHarvest) {
       const key = "icon_" + this.lastHarvest;
       this.lastHarvestIcon.setTexture(this.textures.exists(key) ? key : "icon_apple").setVisible(true);
@@ -1141,7 +1175,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (DEBUG_ENABLED) {
       this.hudText.setVisible(true).setText(
-        `Day ${this.state.day} | Energy ${energy.toFixed(2)} / ${max.toFixed(0)} | ${this.state.plots.length} plots\n` +
+        `Day ${this.state.day} | Energy ${this.state.energy.current.toFixed(2)} / ${this.state.energy.max.toFixed(0)} | ${this.state.plots.length} plots\n` +
         `Seeds  neon:${invNeon} cyber:${invCyber}   |   ${soundManager.label()}`
       );
       this.zoomText.setVisible(true).setText(`Zoom x${this.zoomLevel}  ${this.plantMode ? "[PLANT MODE]" : ""}`);
@@ -1149,19 +1183,21 @@ export class GameScene extends Phaser.Scene {
       this.hudText.setVisible(false);
       this.zoomText.setVisible(false);
     }
-    this.energyText.setText(`Energy ${energy.toFixed(2)} (${status})`);
+
+    this.energyText.setText(battery.label).setColor(battery.colorHex);
+    this.energyBatteryBg.setVisible(true);
+    this.energyBatteryCap.setVisible(true);
+    this.energyBatteryFill.width = HUD_BATTERY_INNER_W * battery.ratio;
+    this.energyBatteryFill.setFillStyle(battery.colorInt);
+    this.energyBatteryFill.setVisible(battery.ratio > 0);
+
     const musicMuted = soundManager.isMusicMuted();
     this.btnMusic.label.setText(soundManager.musicLabel());
     this.btnMusic.bg.setFillStyle(musicMuted ? 0x2a1a22 : 0x1a2f3f);
     this.btnMusic.bg.setStrokeStyle(1, musicMuted ? PALETTE.festiveRed : PALETTE.goldenGlow, 0.9);
 
-    const ratio = max > 0 ? Phaser.Math.Clamp(energy / max, 0, 1) : 0;
-    this.energyBarFill.width = 220 * ratio;
-    const color = status === "green" ? 0x4dff88 : status === "yellow" ? 0xffd93d : 0xff6b6b;
-    this.energyBarFill.setFillStyle(color);
-    this.energyText.setColor(status === "green" ? "#4dff88" : status === "yellow" ? "#ffd93d" : "#ff6b6b");
-    if (energy <= 0) this.warningText.setText("WARNING: Energy at 0. Go HOME to rest.");
-    else if (status === "red") this.warningText.setText("WARNING: Low energy (<20%).");
+    if (this.state.energy.current <= 0) this.warningText.setText("WARNING: Energy at 0. Go HOME to rest.");
+    else if (battery.status === "red") this.warningText.setText("WARNING: Low energy (<20%).");
     else this.warningText.setText("");
 
     this.renderSeedSelector(invNeon, invCyber);

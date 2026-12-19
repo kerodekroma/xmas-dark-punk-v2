@@ -401,6 +401,26 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run build` (`vite build`) → `dist/assets/index-QMpwJtZr.js` 1,616.99 kB (gzip 431.76 kB), built in 2.57s (solo aviso de chunks >500 kB).
 - Sanidad `any` en `src/` → sin coincidencias.
 
+---
+
+## T17 — Compact HUD layout and battery-style Energy indicator (800x600, English-only) (2026-12-19)
+
+**Estado:** DONE — 39/39 tests · typecheck exit 0 · build OK · cero `any` · `src/core/` y `src/storage/` intactos.
+
+### Alcance
+- [x] Helper puro `buildEnergyBatteryView()` en `src/ui/energyBattery.ts` (exportado desde `src/ui/index.ts`) + pruebas unitarias en `src/ui/energyBattery.test.ts` (registradas en `package.json`).
+- [x] `GameScene.ts`: HUD superior reorganizado en una fila horizontal compacta (`800x600`): dinero aislado (`moneyText`), `Last harvest:` (icono + nombre), `Day <n>` real (`this.state.day`), `Energy <percent>%` + indicador visual de **pila/batería** (cuerpo + terminal derecho + relleno proporcional + marcas de celda), y botón `Music: ON/OFF`.
+- [x] Sincronización estricta: el texto `Energy <val>%`, el ancho del relleno y el color por umbral (`> 60` verde, `21..60` amarillo, `<= 20` rojo) derivan del mismo `buildEnergyBatteryView(this.state.energy)`.
+- [x] Compatibilidad con `VITE_DEBUG_UI` (oculto por defecto) y sin solapamiento con `FIELD_VIEW`, paneles `TERMINAL`/`HOME`, minimapa ni `warningText`.
+- [x] Sin cambios en `src/core/`, `src/storage/`, `localStorage` ni textos en español; cero `any`.
+- [x] `docs/BUSINESS_RULES.md` actualizado con el formato visual del HUD (T17).
+
+### Evidencia
+- `npm run test` → 39 tests, 39 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0.
+- `npm run build` (`vite build`) → `dist/assets/index-CM0nNukW.js` 1,618.07 kB (gzip 432.01 kB), built in 3.06s (solo aviso de chunks >500 kB).
+- Sanidad `any` en `src/` → sin coincidencias.
+
 
 
 
