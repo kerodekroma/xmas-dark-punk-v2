@@ -177,12 +177,19 @@ def make_crop(seed: str, stage: str):
         put(img,10,9,leaf); put(img,11,8,leaf); put(img,12,7,glow); put(img,13,8,leaf); put(img,14,9,leaf)
         put(img,12,10,W)
     elif stage == 'growing1':
-        # medium plant (grown after watering + day)
-        for y in range(6,13): put(img,12,y,stem); put(img,11,y,N)
-        for x,y in [(9,8),(10,7),(11,6),(13,6),(14,7),(15,8),(10,10),(14,10)]:
+        # mature plant (after the SECOND watering + day): taller, wider, fruit visible.
+        for y in range(3,13): put(img,12,y,stem); put(img,11,y,N)
+        # wide leaf canopy (clearly bigger than the small sprout)
+        for x,y in [(8,7),(9,6),(10,5),(11,4),(13,4),(14,5),(15,6),(16,7),
+                    (9,9),(10,8),(14,8),(15,9),(8,10),(16,10)]:
             put(img,x,y,leaf)
-        put(img,12,5,glow)
-        put(img,11,9,fruit); put(img,13,9,fruit)
+        put(img,12,2,glow); put(img,11,3,glow); put(img,13,3,glow)
+        # two visible fruits so the player sees progress toward harvest
+        for y in range(6,9):
+            for x in range(9,12): put(img,x,y,fruit)
+        for y in range(6,9):
+            for x in range(13,16): put(img,x,y,fruit)
+        put(img,9,6,W); put(img,10,6,W); put(img,13,6,W); put(img,14,6,W)
         put(img,10,11,leaf); put(img,14,11,leaf)
     else:
         # ready/harvestable (big fruit + sparkle)
@@ -201,14 +208,28 @@ def make_crop(seed: str, stage: str):
         put(img,7,2,W); put(img,17,3,W); put(img,8,4,glow); put(img,16,5,glow)
     return ensure_binary_alpha(img)
 
-def make_water_overlay():
+def make_water_overlay(stage: int):
+    """Distinct watering overlays: stage 1 = first watering, stage 2 = second watering."""
     img = canvas(24,24,T)
-    # more visible water drops (still palette-locked, binary alpha)
-    drops = [(6,12),(7,11),(8,12),(16,12),(17,11),(18,12),(12,13)]
-    for x,y in drops:
-        put(img,x,y,B)
-    for x,y in [(7,12),(17,12)]:
-        put(img,x,y,W)
+    if stage <= 1:
+        # First watering: small cyan droplets on the sides, calm surface ripple.
+        drops = [(5,13),(6,12),(7,13),(16,13),(17,12),(18,13),(11,15),(12,15),(13,15)]
+        for x,y in drops: put(img,x,y,B)
+        for x,y in [(6,13),(17,13),(12,15)]: put(img,x,y,W)
+        # thin cyan ripple above the soil
+        for x in range(8,16): put(img,x,10,B)
+        put(img,10,9,W); put(img,13,9,W)
+    else:
+        # Second watering: larger magenta/cyan splash + sparkle, clearly different.
+        drops = [(4,13),(5,12),(6,11),(7,12),(8,13),(15,13),(16,12),(17,11),(18,12),(19,13),(10,15),(11,16),(12,15),(13,16),(14,15)]
+        for x,y in drops: put(img,x,y,B)
+        for x,y in [(5,12),(6,12),(17,12),(18,12),(11,15),(13,15)]: put(img,x,y,M)
+        for x,y in [(6,11),(17,11),(12,16)]: put(img,x,y,W)
+        # bright double ripple with a star sparkle
+        for x in range(7,17): put(img,x,9,B)
+        for x in range(9,15): put(img,x,8,M)
+        put(img,8,7,W); put(img,9,8,W); put(img,10,7,W)
+        put(img,16,7,W); put(img,15,8,W); put(img,14,7,W)
     return ensure_binary_alpha(img)
 
 
@@ -355,7 +376,14 @@ def generate_all():
         for stage in ['growing0','growing1','ready']:
             name = f'crop_{seed}_{stage}.png'
             crops[name]=make_crop(seed,stage); save(crops[name],name)
-    save(make_water_overlay(), 'overlay_watered.png')
+    # Two distinct watering overlays (first vs. second watering) + legacy alias.
+    overlays = {
+        'overlay_watered_1.png': make_water_overlay(1),
+        'overlay_watered_2.png': make_water_overlay(2),
+        'overlay_watered.png': make_water_overlay(1),
+    }
+    for k,v in overlays.items(): save(v,k)
+    make_contact_sheet(list(overlays.values()), 3, '_contact_water.png')
     make_contact_sheet(list(crops.values()), 3, '_contact_crops.png')
     icons = {}
     for s in ['neon','cyber']:
@@ -370,6 +398,7 @@ def generate_all():
         'farmer': {'frameSize':[16,20],'directions':['down','side','up'],'walkFrames':4,'idle':True},
         'tiles': list(tiles.keys()),
         'crops': list(crops.keys()),
+        'waterOverlays': list(overlays.keys()),
         'icons': list(icons.keys()),
     }
     with open(os.path.join(OUT,'manifest.json'),'w',encoding='utf-8') as f:

@@ -63,8 +63,9 @@ function plotFillColor(plot: Plot): number {
   if (plot.state === "empty") return PLOT_COLORS.empty;
   if (plot.state === "ready") return PLOT_COLORS.ready;
   // growing: distinguish stage 0 vs stage 1, and watered state
-  if (plot.stage >= 1) return plot.watered ? 0x2f9f8f : 0x2a7a68;
-  return plot.watered ? 0x2f7f9f : 0x1f6f5f;
+  // First watering = cool cyan; second watering = vivid magenta (clearly distinct).
+  if (plot.stage >= 1) return plot.watered ? 0x9f4f9f : 0x2a7a68;
+  return plot.watered ? 0x2f9fff : 0x1f6f5f;
 }
 function nowMs(): number { return Date.now(); }
 function clampInt(n: number, min: number, max: number): number { return Math.max(min, Math.min(max, n)); }
@@ -123,6 +124,7 @@ export class GameScene extends Phaser.Scene {
   private playerMoving = false;
   private playerFacing: "down" | "up" | "side" = "down";
   private cropSprites = new Map<string, Phaser.GameObjects.Image>();
+  private waterSprites = new Map<string, Phaser.GameObjects.Image>();
   private farmerSelected = false;
   private plantMode = false;
   private pointerDownField = false;
@@ -1155,7 +1157,7 @@ export class GameScene extends Phaser.Scene {
       this.drawDiamond(this.worldGfx, p.x, p.y, TILE_W, TILE_H, fill, stroke, strokeAlpha, alpha);
 
       if (plot.watered && plot.state === "growing") {
-        this.drawDiamond(this.overlayGfx, p.x, p.y, TILE_W - 4, TILE_H - 2, 0x3399ff, 0x66ccff, 0.9, 0.30);
+        this.syncWaterSprite(plot, p.x, p.y);
       }
       if (plot.state === "ready") {
         this.drawDiamond(this.overlayGfx, p.x, p.y, TILE_W + 4, TILE_H + 2, 0x000000, PALETTE.goldenGlow, 0.95, 0.0);
@@ -1185,6 +1187,14 @@ export class GameScene extends Phaser.Scene {
       if (!plot || plot.state === "empty" || !plot.cropId) {
         spr.destroy();
         this.cropSprites.delete(plotId);
+      }
+    }
+    // Drop watering sprites once the plot is no longer watered (e.g. after HOME).
+    for (const [plotId, spr] of this.waterSprites.entries()) {
+      const plot = this.getPlotById(plotId);
+      if (!plot || !plot.watered || plot.state !== "growing") {
+        spr.destroy();
+        this.waterSprites.delete(plotId);
       }
     }
 
@@ -1232,6 +1242,25 @@ export class GameScene extends Phaser.Scene {
       img.setOrigin(0.5, 1);
       img.setDepth(500);
       this.cropSprites.set(plot.id, img);
+      this.registerWorldObject(img);
+    }
+  }
+
+  private syncWaterSprite(plot: Plot, x: number, y: number): void {
+    const texKey = plot.stage >= 1 ? "overlay_watered_2" : "overlay_watered_1";
+    const existing = this.waterSprites.get(plot.id);
+    if (!this.textures.exists(texKey)) {
+      if (existing) { existing.destroy(); this.waterSprites.delete(plot.id); }
+      return;
+    }
+    if (existing) {
+      if (existing.texture.key !== texKey) existing.setTexture(texKey);
+      existing.setPosition(x, y - 2);
+    } else {
+      const img = this.add.image(x, y - 2, texKey);
+      img.setOrigin(0.5, 1);
+      img.setDepth(450); // above tile, below crop
+      this.waterSprites.set(plot.id, img);
       this.registerWorldObject(img);
     }
   }

@@ -32,6 +32,11 @@
     "crop_cyber_growing1.png",
     "crop_cyber_ready.png"
   ],
+  "waterOverlays": [
+    "overlay_watered_1.png",
+    "overlay_watered_2.png",
+    "overlay_watered.png"
+  ],
   "icons": [
     "icon_seed_neon.png",
     "icon_seed_cyber.png",
