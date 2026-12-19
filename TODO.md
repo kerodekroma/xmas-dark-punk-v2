@@ -289,3 +289,23 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 
 ### Handoff
 - Estado verde. Para la siguiente tarea: `docs/BUSINESS_RULES.md` (reglas canónicas), este reporte y el `git log` reciente.
+
+---
+
+## T13 — HUD de música clickeable, riego diferenciado y pixel-art de productos (2026-12-19)
+
+**Estado:** DONE — 34/34 tests · typecheck exit 0 · build OK · QA pixel-art PASS.
+
+### Alcance
+- [x] HUD: botón clickeable `Music: ON/OFF` (antes solo texto). Click o `Shift+M` alternan música de forma independiente de SFX; el botón cambia borde/relleno según estado y reactiva el loop al encenderse.
+- [x] Riego diferenciado: `scripts/gen_pixel_art.py` genera `overlay_watered_1.png` (primer riego: gotas cian + ripple) y `overlay_watered_2.png` (segundo riego: salpicadura magenta/cian + chispas), más `_contact_water.png`. `growing1` ahora es una planta alta con frutos visibles frente al brote de `growing0`.
+- [x] `GameScene` usa sprites PNG de riego (`waterSprites`) en vez de un rombo Graphics; color de parcela regada cian en etapa 0 y magenta en etapa 1; los sprites se limpian al avanzar día/cosechar.
+- [x] Pixel-art de productos: al sembrar aparecen los 3 iconos de drops posibles flotando sobre la parcela; al cosechar aparece el icono real del producto (pop + subida + fade) y el HUD muestra de forma persistente `Last harvest:` con su icono y nombre.
+- [x] `BootScene` carga los dos nuevos overlays; manifest registrado bajo `waterOverlays`.
+
+### Evidencia
+- `python scripts/gen_pixel_art.py` → `QA PASS (binary alpha OK)` (41 PNGs, paleta 6 colores).
+- `npm run test` → 34 pass / 0 fail.
+- `npm run typecheck` → exit 0.
+- `npm run build` → OK (solo aviso de chunks >500 kB).
+- Commits: `e239e29` (HUD música), `04c75b8` (riego/cultivos), `16adcbe` (iconos producto).

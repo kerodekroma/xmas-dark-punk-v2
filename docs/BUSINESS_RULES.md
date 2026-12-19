@@ -79,6 +79,8 @@ Rules:
 - Panel `Estado` (`I` o botón): resumen de dinero, día, energía %, semillas, productos y progreso de parcelas.
 - Panel `Vender` (T7): filas de productos también son navegables por foco teclado (`TAB`/`Shift+TAB`/flechas) y seleccionables con `ENTER`; click directo sigue funcionando.
 - Selector visible de semilla para sembrar (T8): HUD + botones cerca de parcelas muestran `Neon/Cyber`, stock actual (`xN`) y semilla activa `[x]`; se puede cambiar por click o teclas `1/2`; semilla sin stock se muestra atenuada pero seleccionable (aviso claro al intentar sembrar).
+- **Riego diferenciado (T13):** primer riego (etapa 0) usa `overlay_watered_1.png` (gotas cian + ripple) y color de parcela cian; segundo riego (etapa 1) usa `overlay_watered_2.png` (salpicadura magenta/cian + chispas) y color magenta. El sprite `growing1` es una planta alta con frutos visibles, claramente distinto del brote `growing0`. Todo generado por `scripts/gen_pixel_art.py` (paleta 6 colores, alpha binario).
+- **Productos pixel-art (T13):** al sembrar, la parcela muestra brevemente los 3 iconos de drops posibles de la semilla elegida (definición canónica en `SEED_DEFINITIONS`). Al cosechar, aparece el icono del producto real obtenido (`outcome.harvested`) con animación flotante y queda registrado en el HUD como `Last harvest:` con icono + nombre. Es feedback visual/UI; no añade reglas de negocio.
 - **Navegación/controles acordados (T6):**
   - Botones HUD: `Comprar`, `Vender`, `Estado`, `CASA (dia+)`.
   - Zonas mapa clickeables: `TERMINAL` abre panel comprar/vender; `CASA` descansa/pasa día.
@@ -109,7 +111,7 @@ Rules:
 - **Diagnosis:** la causa raíz de que no sonara la música de fondo was que `load()` en `chirpAdapter.ts` buscaba los WAV en `assets/audio/sfx/` en lugar de `assets/audio/music/`. Se añadió `loadMusic()` con la ruta correcta y se configuró el loop continuo mediante `source.onended` en el `playMusic` handler.
 - **Music toggle:** `Music: ON` / `Shift+M` en el HUD del `GameScene`. El loop de `theme.wav` se inicia/reanuda tras el primer gesto de usuario (desbloqueo WebAudio) y se detiene limpiamente al pasar a `Music: OFF`. El estado visual del botón refleja fallos de carga/decodificación con etiquetas en inglés (`Music: ON` / `Music: OFF`).
 - **Ganancia independiente:** música con ganancia `0.3`, SFX con ganancia `0.5`, ambas configurables en `chirpAdapter.ts`.
-- **Toggle independiente (T12.2):** el mute de música (`Shift+M`, `Music: ON` / `Music: OFF`) es independiente del mute de SFX (`M`, `SFX: ON` / `SFX: OFF`). `soundManager` mantiene ambos estados separados: alternar uno no apaga el otro. El HUD de `GameScene` muestra `Music: ON/OFF` en su propio texto.
+- **Toggle independiente (T12.2 / T13):** el mute de música (`Shift+M`, `Music: ON` / `Music: OFF`) es independiente del mute de SFX (`M`, `SFX: ON` / `SFX: OFF`). `soundManager` mantiene ambos estados separados: alternar uno no apaga el otro. El HUD de `GameScene` muestra `Music: ON/OFF` en su propio botón clickeable (borde/relleno indican el estado); al encenderse reanuda el loop de `theme.wav`.
 - **Silent fallback:** si el `AudioContext` falta/bloquea o un archivo falla al cargarse/decodificarse, el juego sigue sin errores y sin sonido. Un `play()` fallido nunca lanza en el código de gameplay.
 
 ## 7) Persistence / migration safety (paused in T4 UI)
