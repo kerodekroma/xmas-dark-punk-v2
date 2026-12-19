@@ -117,6 +117,9 @@ export class GameScene extends Phaser.Scene {
   private playerCol = 90;
   private playerRow = 90;
   private playerSprite!: Phaser.GameObjects.Sprite;
+  private farmerHighlightGfx!: Phaser.GameObjects.Graphics;
+  private farmerArrowGfx!: Phaser.GameObjects.Graphics;
+  private farmerHighlightPhase = 0;
   private playerMoving = false;
   private playerFacing: "down" | "up" | "side" = "down";
   private cropSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -258,6 +261,14 @@ export class GameScene extends Phaser.Scene {
     this.playerSprite.setOrigin(0.5, 1);
     this.playerSprite.setDepth(3);
     this.playerSprite.setScale(1);
+
+    // Dedicated selection/hover indicator (separate from the tinted sprite so the
+    // pixel-art stays readable while the farmer is selected).
+    this.farmerHighlightGfx = this.add.graphics().setDepth(999);
+    this.farmerArrowGfx = this.add.graphics().setDepth(2000);
+    this.registerWorldObject(this.farmerHighlightGfx);
+    this.registerWorldObject(this.farmerArrowGfx);
+
     this.cameras.main.setZoom(this.zoomLevel);
     this.cameras.main.centerOn(start.x, start.y);
   }
@@ -475,13 +486,14 @@ export class GameScene extends Phaser.Scene {
           this.hoverCol = nextCol;
           this.hoverRow = nextRow;
         }
-        // farmer hover tint
+        // farmer hover state (rendered as a dedicated ring in renderCursorOnly,
+        // so we don't wash out the pixel-art with a tint).
         if (this.playerSprite) {
           const bounds = this.playerSprite.getBounds();
           const over = bounds.contains(wp.x, wp.y);
           if (over !== this.farmerHover) {
             this.farmerHover = over;
-            this.playerSprite.setTint(over ? 0xffffaa : 0xffffff);
+            if (!this.farmerSelected) this.playerSprite.clearTint();
           }
         }
       } else if (this.hoverCol !== -1 || this.hoverRow !== -1) {
@@ -629,6 +641,7 @@ export class GameScene extends Phaser.Scene {
   private selectFarmer(): void {
     this.farmerSelected = true;
     this.selectedPlotId = null;
+    this.playerSprite.clearTint();
     soundManager.play("farmer_select");
     this.setFeedback("Farmer selected.");
     this.renderAll();
@@ -640,6 +653,7 @@ export class GameScene extends Phaser.Scene {
     this.farmerSelected = false;
     this.plantMode = false;
     this.selectedPlotId = null;
+    this.playerSprite.clearTint();
     if (wasSelected) soundManager.play("farmer_deselect");
     this.renderAll();
   }
@@ -1051,23 +1065,65 @@ export class GameScene extends Phaser.Scene {
       const color = plot?.state === "ready" ? PALETTE.goldenGlow
         : plot?.state === "growing" ? (plot.watered ? 0x66ccff : 0x66ff99)
         : PALETTE.electricBlue;
-      // filled soft highlight + strong border for easy targeting
-      this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 2, TILE_H + 1, color, color, 0.9, 0.18);
-      this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 6, TILE_H + 3, 0x000000, color, 1, 0.0);
+      // Hover must match the exact clickable diamond (no oversized "circle/offset"):
+      // same size as the tile, thin centered outline, very subtle fill.
+      this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W, TILE_H, color, color, 1, 0.16);
+      this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 2, TILE_H + 1, 0x000000, color, 0.9, 0.0);
     }
     // Selected plot highlight
     if (this.selectedPlotId) {
       const coord = this.parsePlotCoord(this.selectedPlotId);
       if (coord) {
         const p = this.cellToWorld(coord.col, coord.row);
-        this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 8, TILE_H + 4, 0x000000, PALETTE.goldenGlow, 1, 0.0);
-        this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 2, TILE_H + 1, PALETTE.goldenGlow, PALETTE.goldenGlow, 0.5, 0.08);
+        // Selection frame hugs the tile edge; no enlarged ring that reads as an offset circle.
+        this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W + 2, TILE_H + 1, 0x000000, PALETTE.goldenGlow, 1, 0.0);
+        this.drawDiamond(this.cursorGfx, p.x, p.y, TILE_W, TILE_H, PALETTE.goldenGlow, PALETTE.goldenGlow, 0.7, 0.1);
       }
     }
     // keep farmer position fresh
     const fp = this.cellToWorld(this.playerCol, this.playerRow);
     this.playerSprite.setPosition(fp.x, fp.y - 2);
     this.playerSprite.setDepth(1000 + Math.floor(this.playerRow));
+    this.renderFarmerHighlight(fp.x, fp.y);
+  }
+
+  /** Strong, readable selection ring + arrow for the farmer (hover is subtler). */
+  private renderFarmerHighlight(x: number, y: number): void {
+    if (!this.farmerHighlightGfx) return;
+    const g = this.farmerHighlightGfx;
+    const arrow = this.farmerArrowGfx;
+    g.clear();
+    arrow.clear();
+    if (!this.farmerSelected && !this.farmerHover) return;
+
+    const selected = this.farmerSelected;
+    // Animate only while selected so a hovered-but-unselected farmer stays calm.
+    if (selected) this.farmerHighlightPhase += Math.min(this.game.loop.delta, 50) / 1000;
+    const pulse = selected ? 0.5 + 0.5 * Math.sin(this.farmerHighlightPhase * 5) : 0;
+    const color = selected ? PALETTE.goldenGlow : PALETTE.electricBlue;
+    const baseAlpha = selected ? 0.9 : 0.5;
+
+    // Ground ring drawn at the farmer's feet (matches isometric tile footprint).
+    const ringW = TILE_W + 8 + pulse * 4;
+    const ringH = TILE_H + 6 + pulse * 2;
+    g.lineStyle(selected ? 3 : 2, color, baseAlpha);
+    g.strokeEllipse(x, y, ringW, ringH);
+    g.fillStyle(color, selected ? 0.12 + pulse * 0.10 : 0.06);
+    g.fillEllipse(x, y, ringW - 4, ringH - 2);
+
+    if (selected) {
+      // Soft outer glow ring.
+      g.lineStyle(1, color, 0.25 + pulse * 0.35);
+      g.strokeEllipse(x, y, ringW + 8, ringH + 5);
+
+      // Floating selection arrow above the farmer's head.
+      const bob = Math.sin(this.farmerHighlightPhase * 5) * 2;
+      const ay = y - 30 + bob;
+      arrow.fillStyle(color, 0.95);
+      arrow.fillTriangle(x, ay + 8, x - 5, ay - 2, x + 5, ay - 2);
+      arrow.fillStyle(PALETTE.deepNight, 0.9);
+      arrow.fillTriangle(x, ay + 5, x - 2.5, ay - 1, x + 2.5, ay - 1);
+    }
   }
 
   private renderWorld(): void {
