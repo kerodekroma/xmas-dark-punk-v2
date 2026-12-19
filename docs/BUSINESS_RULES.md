@@ -109,6 +109,7 @@ Rules:
 - **Diagnosis:** la causa raíz de que no sonara la música de fondo was que `load()` en `chirpAdapter.ts` buscaba los WAV en `assets/audio/sfx/` en lugar de `assets/audio/music/`. Se añadió `loadMusic()` con la ruta correcta y se configuró el loop continuo mediante `source.onended` en el `playMusic` handler.
 - **Music toggle:** `Music: ON` / `Shift+M` en el HUD del `GameScene`. El loop de `theme.wav` se inicia/reanuda tras el primer gesto de usuario (desbloqueo WebAudio) y se detiene limpiamente al pasar a `Music: OFF`. El estado visual del botón refleja fallos de carga/decodificación con etiquetas en inglés (`Music: ON` / `Music: OFF`).
 - **Ganancia independiente:** música con ganancia `0.3`, SFX con ganancia `0.5`, ambas configurables en `chirpAdapter.ts`.
+- **Toggle independiente (T12.2):** el mute de música (`Shift+M`, `Music: ON` / `Music: OFF`) es independiente del mute de SFX (`M`, `SFX: ON` / `SFX: OFF`). `soundManager` mantiene ambos estados separados: alternar uno no apaga el otro. El HUD de `GameScene` muestra `Music: ON/OFF` en su propio texto.
 - **Silent fallback:** si el `AudioContext` falta/bloquea o un archivo falla al cargarse/decodificarse, el juego sigue sin errores y sin sonido. Un `play()` fallido nunca lanza en el código de gameplay.
 
 ## 7) Persistence / migration safety (paused in T4 UI)
