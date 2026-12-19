@@ -75,8 +75,11 @@ export class GameScene extends Phaser.Scene {
   private selectedSeed: SeedId = "neon";
   private selectedPlotId: string | null = null;
   private selectedProduct: ProductId | null = null;
+  private lastHarvest: ProductId | null = null;
   private activePanel: PanelName = "none";
   private moneyText!: Phaser.GameObjects.Text;
+  private lastHarvestText!: Phaser.GameObjects.Text;
+  private lastHarvestIcon!: Phaser.GameObjects.Image;
   private hudText!: Phaser.GameObjects.Text;
   private energyText!: Phaser.GameObjects.Text;
   private energyBarBg!: Phaser.GameObjects.Rectangle;
@@ -194,6 +197,7 @@ export class GameScene extends Phaser.Scene {
     this.state = sanitizeGameState(null, nowMs());
     this.selectedPlotId = null;
     this.selectedProduct = null;
+    this.lastHarvest = null;
     this.activePanel = "none";
     this.focusIndex = 0;
     this.dragPlanting = false;
@@ -323,6 +327,8 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud(): void {
     this.moneyText = this.add.text(16, 34, "", { ...TEXT_STYLES.label, fontSize: "20px", color: hex(PALETTE.goldenGlow) }).setDepth(6).setScrollFactor(0);
+    this.lastHarvestIcon = this.add.image(302, 44, "icon_apple").setOrigin(0.5).setDepth(7).setScrollFactor(0).setScale(1.4).setVisible(false);
+    this.lastHarvestText = this.add.text(320, 36, "", { ...TEXT_STYLES.muted, fontSize: "10px", color: hex(PALETTE.softSnow) }).setDepth(7).setScrollFactor(0);
     this.hudText = this.add.text(16, 60, "", { ...TEXT_STYLES.label, fontSize: "13px", color: hex(PALETTE.softSnow), lineSpacing: 3 }).setDepth(6).setScrollFactor(0);
     this.energyText = this.add.text(16, 100, "", { ...TEXT_STYLES.label, fontSize: "12px", color: "#4dff88" }).setDepth(6).setScrollFactor(0);
     this.energyBarBg = this.add.rectangle(246, 107, 220, 12, 0x333344).setOrigin(0, 0.5).setStrokeStyle(1, 0x777788, 0.8).setDepth(6).setScrollFactor(0);
@@ -696,6 +702,34 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /** Floating pixel-art product icon over a plot (drop preview or actual harvest). */
+  private spawnProductIcon(plotId: string, productId: ProductId, scale: number, rise: number, ttl: number, offsetX = 0): void {
+    const coord = this.parsePlotCoord(plotId);
+    if (!coord) return;
+    const key = "icon_" + productId;
+    if (!this.textures.exists(key)) return;
+    const p = this.cellToWorld(coord.col, coord.row);
+    const icon = this.add.image(p.x + offsetX, p.y - 24, key).setOrigin(0.5, 0.5).setDepth(1600).setScale(scale);
+    this.registerWorldObject(icon);
+    this.tweens.add({
+      targets: icon,
+      y: p.y - 24 - rise,
+      alpha: 0,
+      scale: scale * 1.2,
+      duration: ttl,
+      ease: "Cubic.Out",
+      onComplete: () => icon.destroy(),
+    });
+  }
+
+  /** Show the possible drops of a seed right after planting it. */
+  private showDropPreview(plotId: string, seed: SeedId): void {
+    const drops = SEED_DEFINITIONS[seed]?.drops ?? [];
+    drops.forEach((productId, i) => {
+      this.spawnProductIcon(plotId, productId, 0.85, 14, 1200, (i - (drops.length - 1) / 2) * 18);
+    });
+  }
+
   private togglePlantMode(): void {
     if (!this.farmerSelected) {
       this.setFeedback("Select farmer first.");
@@ -740,6 +774,7 @@ export class GameScene extends Phaser.Scene {
     // Immediate visual feedback on plant.
     this.pulsePlot(plot.id, this.selectedSeed === "cyber" ? PALETTE.pulsePink : PALETTE.electricBlue);
     this.pulseCrop(plot.id);
+    this.showDropPreview(plot.id, this.selectedSeed);
     soundManager.play(plantEventFor(this.selectedSeed));
     this.setFeedback(`Planted ${this.selectedSeed}. Water it, then go HOME to advance the day.`);
   }
@@ -752,8 +787,13 @@ export class GameScene extends Phaser.Scene {
       if (!outcome.ok) { this.setFeedback(`Cannot harvest: ${outcome.error}.`); soundManager.play("blocked"); this.renderHud(); this.renderInfo(); this.renderWorld(); return; }
       this.commitState(outcome.state);
       this.pulsePlot(plot.id, PALETTE.goldenGlow);
+      if (outcome.harvested) {
+        this.lastHarvest = outcome.harvested;
+        this.spawnProductIcon(plot.id, outcome.harvested, 1.6, 30, 1500);
+        this.renderHud();
+      }
       soundManager.play("harvest");
-      this.setFeedback(outcome.harvested ? `Harvested ${outcome.harvested}!` : "Harvested.");
+      this.setFeedback(outcome.harvested ? `Harvested ${PRODUCT_DEFINITIONS[outcome.harvested].label}!` : "Harvested.");
       return;
     }
     if (plot.state === "growing") {
@@ -982,6 +1022,14 @@ export class GameScene extends Phaser.Scene {
     const status = getEnergyStatus(this.state.energy);
 
     this.moneyText.setText(`$${this.state.economy.money}`);
+    if (this.lastHarvest) {
+      const key = "icon_" + this.lastHarvest;
+      this.lastHarvestIcon.setTexture(this.textures.exists(key) ? key : "icon_apple").setVisible(true);
+      this.lastHarvestText.setText("Last harvest:\n" + PRODUCT_DEFINITIONS[this.lastHarvest].label);
+    } else {
+      this.lastHarvestIcon.setVisible(false);
+      this.lastHarvestText.setText("");
+    }
     this.hudText.setText(
       `Day ${this.state.day} | Energy ${energy.toFixed(2)} / ${max.toFixed(0)} | ${this.state.plots.length} plots\n` +
       `Seeds  neon:${invNeon} cyber:${invCyber}   |   ${soundManager.label()}`
