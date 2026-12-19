@@ -27,6 +27,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image("overlay_watered", `${base}/overlay_watered.png`);
     this.load.image("overlay_watered_1", `${base}/overlay_watered_1.png`);
     this.load.image("overlay_watered_2", `${base}/overlay_watered_2.png`);
+    this.load.image("overlay_planted", `${base}/overlay_planted.png`);
     this.load.image("icon_seed_neon", `${base}/icon_seed_neon.png`);
     this.load.image("icon_seed_cyber", `${base}/icon_seed_cyber.png`);
     this.load.image("icon_apple", `${base}/icon_apple.png`);

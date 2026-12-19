@@ -722,11 +722,20 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** Show the possible drops of a seed right after planting it. */
-  private showDropPreview(plotId: string, seed: SeedId): void {
-    const drops = SEED_DEFINITIONS[seed]?.drops ?? [];
-    drops.forEach((productId, i) => {
-      this.spawnProductIcon(plotId, productId, 0.85, 14, 1200, (i - (drops.length - 1) / 2) * 18);
+  /** A few subtle pixels where the seed was sown (first step, not a product preview). */
+  private spawnPlantPixels(plotId: string): void {
+    const coord = this.parsePlotCoord(plotId);
+    if (!coord || !this.textures.exists("overlay_planted")) return;
+    const p = this.cellToWorld(coord.col, coord.row);
+    const pixels = this.add.image(p.x, p.y - 2, "overlay_planted").setOrigin(0.5, 1).setDepth(460);
+    this.registerWorldObject(pixels);
+    this.tweens.add({
+      targets: pixels,
+      alpha: 0,
+      y: p.y - 8,
+      duration: 900,
+      ease: "Quad.Out",
+      onComplete: () => pixels.destroy(),
     });
   }
 
@@ -774,7 +783,7 @@ export class GameScene extends Phaser.Scene {
     // Immediate visual feedback on plant.
     this.pulsePlot(plot.id, this.selectedSeed === "cyber" ? PALETTE.pulsePink : PALETTE.electricBlue);
     this.pulseCrop(plot.id);
-    this.showDropPreview(plot.id, this.selectedSeed);
+    this.spawnPlantPixels(plot.id);
     soundManager.play(plantEventFor(this.selectedSeed));
     this.setFeedback(`Planted ${this.selectedSeed}. Water it, then go HOME to advance the day.`);
   }

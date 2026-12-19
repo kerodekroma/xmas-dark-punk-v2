@@ -233,6 +233,18 @@ def make_water_overlay(stage: int):
     return ensure_binary_alpha(img)
 
 
+def make_planted_pixels():
+    """Subtle sowing pixels on the plot: a buried seed + tiny soil specks."""
+    img = canvas(24,24,T)
+    # buried seed (minimum visual signal for the first step)
+    for x,y in [(11,13),(12,14),(13,13)]: put(img,x,y,G)
+    put(img,12,12,B)  # tiny sprout spark
+    # soil specks around the seed
+    for x,y in [(8,15),(10,17),(15,16),(17,14),(9,12),(16,12)]: put(img,x,y,R)
+    for x,y in [(9,16),(15,14),(11,16),(14,15)]: put(img,x,y,N)
+    return ensure_binary_alpha(img)
+
+
 def make_icon_seed(seed: str):
     img = canvas(16,16,T)
     bg = B if seed == 'neon' else M
@@ -382,8 +394,9 @@ def generate_all():
         'overlay_watered_2.png': make_water_overlay(2),
         'overlay_watered.png': make_water_overlay(1),
     }
+    overlays['overlay_planted.png'] = make_planted_pixels()
     for k,v in overlays.items(): save(v,k)
-    make_contact_sheet(list(overlays.values()), 3, '_contact_water.png')
+    make_contact_sheet(list(overlays.values()), 4, '_contact_water.png')
     make_contact_sheet(list(crops.values()), 3, '_contact_crops.png')
     icons = {}
     for s in ['neon','cyber']:

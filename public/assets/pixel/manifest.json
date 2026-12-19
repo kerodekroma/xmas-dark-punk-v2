@@ -35,7 +35,8 @@
   "waterOverlays": [
     "overlay_watered_1.png",
     "overlay_watered_2.png",
-    "overlay_watered.png"
+    "overlay_watered.png",
+    "overlay_planted.png"
   ],
   "icons": [
     "icon_seed_neon.png",
