@@ -300,7 +300,7 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - [x] HUD: botón clickeable `Music: ON/OFF` (antes solo texto). Click o `Shift+M` alternan música de forma independiente de SFX; el botón cambia borde/relleno según estado y reactiva el loop al encenderse.
 - [x] Riego diferenciado: `scripts/gen_pixel_art.py` genera `overlay_watered_1.png` (primer riego: gotas cian + ripple) y `overlay_watered_2.png` (segundo riego: salpicadura magenta/cian + chispas), más `_contact_water.png`. `growing1` ahora es una planta alta con frutos visibles frente al brote de `growing0`.
 - [x] `GameScene` usa sprites PNG de riego (`waterSprites`) en vez de un rombo Graphics; color de parcela regada cian en etapa 0 y magenta en etapa 1; los sprites se limpian al avanzar día/cosechar.
-- [x] Pixel-art de productos: al sembrar aparecen los 3 iconos de drops posibles flotando sobre la parcela; al cosechar aparece el icono real del producto (pop + subida + fade) y el HUD muestra de forma persistente `Last harvest:` con su icono y nombre.
+- [x] Pixel-art de productos: al sembrar aparecen solo unas motas sutiles de píxeles en la parcela (`overlay_planted.png`, semilla enterrada + chispas de tierra) como primer paso del ciclo — NO iconos de producto; al cosechar aparece el icono real del producto (pop + subida + fade) y el HUD muestra de forma persistente `Last harvest:` con su icono y nombre. Corrección `6322ff7`: se retiraron los 3 iconos de drops del paso de siembra porque no corresponden a ese momento.
 - [x] `BootScene` carga los dos nuevos overlays; manifest registrado bajo `waterOverlays`.
 
 ### Evidencia
