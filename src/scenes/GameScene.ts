@@ -726,12 +726,14 @@ export class GameScene extends Phaser.Scene {
     const coord = this.parsePlotCoord(plotId);
     if (!coord || !this.textures.exists("overlay_planted")) return;
     const p = this.cellToWorld(coord.col, coord.row);
-    const pixels = this.add.image(p.x, p.y - 2, "overlay_planted").setOrigin(0.5, 1).setDepth(460);
+    // Center the texture on the tile: the seed pixels sit at ~y=14 of a 24px
+    // texture, so origin (0.5, 0.5) puts them on the diamond, not floating above it.
+    const pixels = this.add.image(p.x, p.y, "overlay_planted").setOrigin(0.5, 0.5).setDepth(460);
     this.registerWorldObject(pixels);
     this.tweens.add({
       targets: pixels,
       alpha: 0,
-      y: p.y - 8,
+      scale: 1.15,
       duration: 900,
       ease: "Quad.Out",
       onComplete: () => pixels.destroy(),

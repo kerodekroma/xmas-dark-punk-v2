@@ -303,6 +303,7 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - [x] Pixel-art de productos: al sembrar aparecen solo unas motas sutiles de píxeles en la parcela (`overlay_planted.png`, semilla enterrada + chispas de tierra) como primer paso del ciclo — NO iconos de producto; al cosechar aparece el icono real del producto (pop + subida + fade) y el HUD muestra de forma persistente `Last harvest:` con su icono y nombre. Corrección `6322ff7`: se retiraron los 3 iconos de drops del paso de siembra porque no corresponden a ese momento.
 - [x] `BootScene` carga los dos nuevos overlays; manifest registrado bajo `waterOverlays`.
 - [x] Corrección `offset-semillas`: `pulsePlot` dibujaba una elipse de `TILE_W+8`/`TILE_H+6` que se escalaba a 1.6x y se leía como un círculo corrido al sembrar/regar/cosechar. Ahora es un rombo pegado al borde exacto del tile (24x12) con fade, sin expansión.
+- [x] Corrección `offset-2`: las motas de siembra (`overlay_planted`) usaban `origin (0.5, 1)` en `p.y - 2` y el tween las elevaba 6 px más, por lo que flotaban sobre el rombo. Ahora usan `origin (0.5, 0.5)` centrado en `cellToWorld` (los píxeles de semilla caen ~y=14 de la textura 24px, dentro del tile) y solo hacen fade + leve escala, sin desplazamiento vertical.
 
 ### Evidencia
 - `python scripts/gen_pixel_art.py` → `QA PASS (binary alpha OK)` (41 PNGs, paleta 6 colores).
