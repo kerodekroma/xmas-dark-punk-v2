@@ -456,9 +456,9 @@ export class GameScene extends Phaser.Scene {
       { id: "panel-close", getRect: () => this.panelClose.bg, getLabel: () => this.panelClose.label, onActivate: () => this.closePanel(), enabled: () => true, visible: () => this.activePanel !== "none" },
       { id: "panel-tab-buy", getRect: () => this.panelTabBuy.bg, getLabel: () => this.panelTabBuy.label, onActivate: () => this.openPanel("buy"), enabled: () => true, visible: () => this.activePanel === "buy" || this.activePanel === "sell" },
       { id: "panel-tab-sell", getRect: () => this.panelTabSell.bg, getLabel: () => this.panelTabSell.label, onActivate: () => this.openPanel("sell"), enabled: () => true, visible: () => this.activePanel === "buy" || this.activePanel === "sell" },
-      { id: "panel-action-a", getRect: () => this.panelActionA.bg, getLabel: () => this.panelActionA.label, onActivate: () => this.activatePanelAction("a"), enabled: () => true, visible: () => this.activePanel === "buy" || this.activePanel === "sell" },
+      { id: "panel-action-a", getRect: () => this.panelActionA.bg, getLabel: () => this.panelActionA.label, onActivate: () => this.activatePanelAction("a"), enabled: () => this.activePanel !== "sell" || this.canSellSelected(), visible: () => this.activePanel === "buy" || this.activePanel === "sell" },
       { id: "panel-action-b", getRect: () => this.panelActionB.bg, getLabel: () => this.panelActionB.label, onActivate: () => this.activatePanelAction("b"), enabled: () => true, visible: () => this.activePanel === "buy" },
-      { id: "panel-action-c", getRect: () => this.panelActionC.bg, getLabel: () => this.panelActionC.label, onActivate: () => this.activatePanelAction("c"), enabled: () => this.activePanel !== "sell" || this.canSellSelected(), visible: () => this.activePanel === "buy" || this.activePanel === "sell" },
+      { id: "panel-action-c", getRect: () => this.panelActionC.bg, getLabel: () => this.panelActionC.label, onActivate: () => this.activatePanelAction("c"), enabled: () => this.activePanel !== "sell" || this.canSellSelected(), visible: () => this.activePanel === "sell" },
     ];
   }
 
@@ -470,6 +470,7 @@ export class GameScene extends Phaser.Scene {
     visible.forEach((t, i) => { const focused = i === this.focusIndex; const enabled = t.enabled(); const bg = t.getRect(); const label = t.getLabel();
       bg.setStrokeStyle(focused ? 3 : 1, focused ? PALETTE.electricBlue : (enabled ? PALETTE.softSnow : 0x666677), focused ? 1 : (enabled ? 0.5 : 0.25));
       bg.setFillStyle(!enabled ? 0x1a1a22 : focused ? 0x2f3f66 : 0x222233); bg.setAlpha(enabled ? 1 : 0.55); label.setAlpha(enabled ? 1 : 0.55); });
+    this.renderPanelTabs(visible[this.focusIndex]?.getRect() ?? null);
     this.renderSeedSelector(getItemCount(this.state.inventory, seedItemId("neon")), getItemCount(this.state.inventory, seedItemId("cyber")));
   }
 
@@ -1075,7 +1076,6 @@ export class GameScene extends Phaser.Scene {
     if (this.activePanel === "buy") {
       if (action === "a") this.buySeedAction("neon");
       else if (action === "b") this.buySeedAction("cyber");
-      else this.closePanel();
       return;
     }
     if (this.activePanel === "sell") {
@@ -1503,24 +1503,50 @@ export class GameScene extends Phaser.Scene {
     return getPlot(this.state, plotId) ?? null;
   }
 
+  private renderPanelTabs(focusedRect: Phaser.GameObjects.Rectangle | null = null): void {
+    const showTabs = this.activePanel === "buy" || this.activePanel === "sell";
+    if (!showTabs) return;
+    const buyActive = this.activePanel === "buy";
+    const sellActive = this.activePanel === "sell";
+    const buyFocused = focusedRect === this.panelTabBuy.bg;
+    const sellFocused = focusedRect === this.panelTabSell.bg;
+
+    this.panelTabBuy.bg
+      .setFillStyle(buyActive ? 0x1b5e68 : 0x1c1c2a)
+      .setStrokeStyle(
+        buyFocused ? 3 : (buyActive ? 2 : 1),
+        buyFocused || buyActive ? PALETTE.electricBlue : 0x555566,
+        buyFocused || buyActive ? 1 : 0.65,
+      )
+      .setAlpha(1);
+    this.panelTabBuy.label
+      .setColor(buyActive ? hex(PALETTE.electricBlue) : "#9c9cb0")
+      .setAlpha(1);
+
+    this.panelTabSell.bg
+      .setFillStyle(sellActive ? 0x5f2f66 : 0x1c1c2a)
+      .setStrokeStyle(
+        sellFocused ? 3 : 1,
+        sellFocused ? PALETTE.electricBlue : (sellActive ? PALETTE.softSnow : 0x555566),
+        sellFocused ? 1 : (sellActive ? 0.5 : 0.65),
+      )
+      .setAlpha(1);
+    this.panelTabSell.label
+      .setColor(sellActive ? hex(PALETTE.softSnow) : "#9c9cb0")
+      .setAlpha(1);
+  }
+
   private renderPanel(): void {
     const visible = this.activePanel !== "none";
     this.setPanelVisible(visible);
     if (!visible) return;
-    const tabBuyActive = this.activePanel === "buy";
-    const tabSellActive = this.activePanel === "sell";
-    this.panelTabBuy.bg.setFillStyle(tabBuyActive ? 0x2f5f66 : 0x222233);
-    this.panelTabSell.bg.setFillStyle(tabSellActive ? 0x5f2f66 : 0x222233);
-    this.panelTabBuy.bg.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelTabBuy.label.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelTabSell.bg.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelTabSell.label.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelActionA.bg.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelActionA.label.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelActionB.bg.setVisible(this.activePanel === "buy");
-    this.panelActionB.label.setVisible(this.activePanel === "buy");
-    this.panelActionC.bg.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
-    this.panelActionC.label.setVisible(this.activePanel === "buy" || this.activePanel === "sell");
+    const showTabs = this.activePanel === "buy" || this.activePanel === "sell";
+    this.setButtonActive(this.panelTabBuy, showTabs);
+    this.setButtonActive(this.panelTabSell, showTabs);
+    this.setButtonActive(this.panelActionA, showTabs);
+    this.setButtonActive(this.panelActionB, this.activePanel === "buy");
+    this.setButtonActive(this.panelActionC, this.activePanel === "sell");
+    this.renderPanelTabs();
     if (this.activePanel === "buy") this.renderBuyPanel();
     else if (this.activePanel === "sell") this.renderSellPanel();
     else if (this.activePanel === "status") this.renderStatusPanel();
@@ -1539,10 +1565,10 @@ export class GameScene extends Phaser.Scene {
     lines.push("");
     lines.push("Select action below to buy 1 seed.");
     this.panelBody.setText(lines.join("\n"));
-    this.panelActionA.label.setText("Buy Neon ($5)");
-    this.panelActionB.label.setText("Buy Cyber ($7)");
-    this.panelActionC.label.setText("Close");
-    this.layoutPanelButtons(["a", "b", "c"]);
+    this.panelActionA.label.setText(`Buy Neon ($${SEED_DEFINITIONS.neon.seedCost})`);
+    this.panelActionB.label.setText(`Buy Cyber ($${SEED_DEFINITIONS.cyber.seedCost})`);
+    this.setButtonActive(this.panelActionC, false);
+    this.layoutPanelButtons(["a", "b"], true);
   }
 
   private renderSellPanel(): void {
@@ -1556,7 +1582,6 @@ export class GameScene extends Phaser.Scene {
     const startY = 260;
     const rowH = 24;
     const defs = Object.values(PRODUCT_DEFINITIONS);
-    if (!this.selectedProduct && defs.length > 0) { const first = defs[0]; if (first) this.selectedProduct = first.id; }
     defs.forEach((def, i) => {
       const y = startY + i * rowH;
       const count = getItemCount(this.state.inventory, productItemId(def.id));
@@ -1576,17 +1601,24 @@ export class GameScene extends Phaser.Scene {
       const productId = def.id;
       this.sellFocusTargets.push({
         id: "sell-row-" + def.id, getRect: () => bg, getLabel: () => label,
-        onActivate: () => { this.selectedProduct = productId; this.renderPanel(); },
+        onActivate: () => { this.selectedProduct = productId; this.renderPanel(); this.renderFocus(); },
         enabled: () => true, visible: () => this.activePanel === "sell",
       });
     });
     const selectedDef = this.selectedProduct ? PRODUCT_DEFINITIONS[this.selectedProduct] : null;
     const selectedCount = this.selectedProduct ? getItemCount(this.state.inventory, productItemId(this.selectedProduct)) : 0;
-    this.panelActionA.label.setText(selectedDef ? "Sell 1 (" + selectedDef.label + ")" : "Sell 1");
-    this.panelActionC.label.setText(selectedDef ? "Sell all (" + selectedCount + ")" : "Sell all");
-    this.panelActionA.bg.setAlpha(selectedCount > 0 ? 1 : 0.5);
-    this.panelActionC.bg.setAlpha(selectedCount > 0 ? 1 : 0.5);
-    this.layoutPanelButtons(["a", "c"]);
+    const hasSellableSelection = selectedDef !== null && selectedCount > 0;
+    this.panelActionA.label.setText(hasSellableSelection ? "Sell 1 (" + selectedDef.label + ")" : "Sell 1");
+    this.panelActionC.label.setText(hasSellableSelection ? "Sell all (" + selectedCount + ")" : "Sell all (0)");
+    this.layoutPanelButtons(["a", "c"], true);
+    this.panelActionA.bg.setAlpha(hasSellableSelection ? 1 : 0.5);
+    this.panelActionA.label.setAlpha(hasSellableSelection ? 1 : 0.5);
+    this.panelActionC.bg.setAlpha(hasSellableSelection ? 1 : 0.5);
+    this.panelActionC.label.setAlpha(hasSellableSelection ? 1 : 0.5);
+    if (!hasSellableSelection) {
+      this.panelActionA.bg.disableInteractive();
+      this.panelActionC.bg.disableInteractive();
+    }
   }
 
   private renderStatusPanel(): void {
@@ -1614,13 +1646,15 @@ export class GameScene extends Phaser.Scene {
     this.layoutPanelButtons(["a"]);
   }
 
-  private layoutPanelButtons(which: Array<"a" | "b" | "c">): void {
+  private layoutPanelButtons(which: Array<"a" | "b" | "c">, centered = false): void {
     const configs: Record<"a" | "b" | "c", Btn> = { a: this.panelActionA, b: this.panelActionB, c: this.panelActionC };
-    const startX = 150; const gap = 10; let x = startX;
+    const gap = centered ? 24 : 10;
+    const totalW = which.reduce((sum, key) => sum + configs[key].bg.width, 0) + gap * Math.max(0, which.length - 1);
+    let x = centered ? UI_WIDTH / 2 - totalW / 2 : 150;
     for (const key of which) {
       const b = configs[key]; const w = b.bg.width;
       b.bg.setPosition(x + w / 2, 491); b.label.setPosition(x + w / 2, 491);
-      x += w + gap; b.bg.setVisible(true); b.label.setVisible(true); b.bg.setInteractive({ useHandCursor: true });
+      x += w + gap; this.setButtonActive(b, true);
     }
   }
 

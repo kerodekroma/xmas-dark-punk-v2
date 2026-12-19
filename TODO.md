@@ -358,4 +358,49 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run build` (`vite build`) → OK.
 - Sanidad `any` en `src/` → sin coincidencias.
 
+---
+
+## T15 — Polish TERMINAL Buy tab (precios canónicos, tab activo, sin Close inferior, centrado) (2026-12-19)
+
+**Estado:** DONE — 37/37 tests · typecheck exit 0 · build OK · cero `any` · tab `Sell` intacto.
+
+### Causa raíz de los precios desfasados
+- `renderBuyPanel()` en `src/scenes/GameScene.ts` tenía etiquetas hardcodeadas (`"Buy Neon ($5)"` / `"Buy Cyber ($7)"`), mientras `buySeed()` y el cuerpo del modal ya leían `SEED_DEFINITIONS` (`Neon Seed` = `$1`, `Cyber Seed` = `$10`).
+- Además, `renderFocus()` sobrescribía el relleno y borde de `panelTabBuy` al ejecutarse tras `openPanel("buy")`, anulando el resaltado del tab activo.
+
+### Alcance
+- [x] Etiquetas de compra sincronizadas con `SEED_DEFINITIONS.neon.seedCost` (`$1`) y `SEED_DEFINITIONS.cyber.seedCost` (`$10`).
+- [x] Helper `renderPanelTabs(focusedRect?)` llamado desde `renderPanel()` y `renderFocus()`: resalta `Buy` activo (`#1b5e68`, borde cian `2px`/`3px` con foco, texto `#00ffff`) frente a `Sell` inactivo (`#1c1c2a`, borde `#555566`, texto `#9c9cb0`).
+- [x] Eliminado el botón `Close` redundante de la fila inferior en el tab `Buy` (oculto + `disableInteractive()` + excluido de `visibleFocusTargets()` y `activatePanelAction`); se mantienen `Close` superior derecho y `ESC`.
+- [x] `layoutPanelButtons(which, centered = false)`: el tab `Buy` centra `Buy Neon ($1)` y `Buy Cyber ($10)` en el ancho del modal (`x = 218..582`, gap `24px`, márgenes simétricos `98px`). Tab `Sell` y `Status` conservan su layout actual.
+- [x] Sin cambios en `src/core/`, `src/storage/`, `localStorage` ni tab `Sell`; 100 % inglés y cero `any`.
+
+### Evidencia
+- `npm run test` → 37 tests, 37 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0.
+- `npm run build` (`vite build`) → `dist/assets/index-C-9v1NIh.js` 1,616.82 kB (gzip 431.75 kB), built in 2.59s (solo aviso de chunks >500 kB).
+- Sanidad `any` en `src/` → sin coincidencias.
+
+---
+
+## T16 — Polish TERMINAL Sell tab (etiqueta sin fallback + centrado de botones) (2026-12-19)
+
+**Estado:** DONE — 37/37 tests · typecheck exit 0 · build OK · cero `any` · tab `Buy` y `src/core/` intactos.
+
+### Alcance
+- [x] Eliminado el *fallback* que autoseleccionaba el primer producto (`defs[0]`) al abrir el tab `Sell` sin selección explícita.
+- [x] Etiquetas coherentes en `renderSellPanel()`: muestra `Sell 1` (sin nombre entre paréntesis) y `Sell all (0)` cuando no hay selección o `owned === 0`; solo muestra `Sell 1 (<Product Name>)` y `Sell all (<count>)` cuando el jugador selecciona un producto con stock (`owned > 0`).
+- [x] Estado habilitado/deshabilitado consistente: `panel-action-a` usa `enabled: () => this.activePanel !== "sell" || this.canSellSelected()` (igual que `panel-action-c`); sin selección vendible ambos botones quedan atenuados (`alpha = 0.5`) y `disableInteractive()`.
+- [x] Selección por teclado (`ENTER` en `sellFocusTargets`) también llama `renderFocus()` para refrescar el estado de los botones al instante.
+- [x] Botones inferiores `Sell 1` y `Sell all (...)` centrados horizontalmente dentro del modal (`layoutPanelButtons(["a", "c"], true)`), conservando el resaltado del tab `Sell` y el `Close` superior derecho.
+- [x] Sin cambios en tab `Buy`, `src/core/`, `src/storage/`, `localStorage` ni textos en español; cero `any`.
+
+### Evidencia
+- `npm run test` → 37 tests, 37 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0.
+- `npm run build` (`vite build`) → `dist/assets/index-QMpwJtZr.js` 1,616.99 kB (gzip 431.76 kB), built in 2.57s (solo aviso de chunks >500 kB).
+- Sanidad `any` en `src/` → sin coincidencias.
+
+
+
 
