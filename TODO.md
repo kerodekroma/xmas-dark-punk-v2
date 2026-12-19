@@ -1,0 +1,261 @@
+# TODO
+
+Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/build/tests) y sin romper las reglas de `docs/BUSINESS_RULES.md`.
+
+## T1 — Bootstrap limpio, reglas v2 y núcleo core + UI/UX base
+**Estado:** DONE
+
+### Alcance
+- [x] Crear estructura limpia: `src/core/`, `src/storage/`, `src/ui/`, `src/scenes/`, `docs/`.
+- [x] Ajustar `tsconfig.json` (estricto, sin `any`, target moderno) y `package.json` (scripts `typecheck`, `build`, `test`).
+- [x] Crear `docs/BUSINESS_RULES.md` como fuente de verdad.
+- [x] Alinear `.opencode/agents/` al nuevo enfoque.
+- [x] Implementar núcleo puro en `src/core/` y `src/storage/` con carga segura.
+- [x] Agregar pruebas unitarias de `src/core/` y `src/storage/`.
+- [x] Dejar esqueleto mínimo de `src/ui/` y `src/scenes/`.
+
+### Evidencia
+- Tests: `npm run test` => 19 pass, 0 fail.
+- Typecheck: `npm run typecheck` => exit 0.
+- Build: `npm run build` => exit 0.
+
+## T2 — GameScene + grilla isométrica jugable mínima
+**Estado:** DONE
+
+### Alcance
+- [x] `GameScene` con grilla isométrica 3x2 (800x600).
+- [x] Input puntero/teclado conectado a acciones puras del core.
+- [x] HUD mínimo (dinero, semillas/productos, estado de parcela).
+- [x] Reloj real (`Date.now()`) para reconciliación visual; sin persistir por frame.
+- [x] Cargar/guardar estado con `storage` adapter y saneamiento.
+
+### Evidencia
+- Tests: `npm run test` => 19 pass, 0 fail.
+- Typecheck: `npm run typecheck` => exit 0.
+- Build: `npm run build` => exit 0.
+
+## T3 — Alineación V2 (economía/día/energía/agua/UI/storage migration)
+**Estado:** DONE
+
+### Alcance
+- [x] Core V2 canónico: estado inicial `$10`, día `1`, energía `100/100`, semillas `Neon x10` / `Cyber x0`.
+- [x] Semillas comprables (Neon `$1`, Cyber `$10`) y no vendibles; productos vendibles por drop.
+- [x] Drops Neon: Apple `$1` / Grape `$2` / Strawberries `$5`. Drops Cyber: Xmas Boots `$7` / Tree `$15` / Candy Cane `$25`.
+- [x] Plantar consume 1 semilla seleccionada; regar marca parcela; cosecha da 1 producto aleatorio (RNG inyectable).
+- [x] Casa/rest: `day+1`, energía restaurada a 100; si dinero es `$0` al pasar día => rescate `$1`.
+- [x] Ciclo agua/día: plantada+regada avanza por día; regada en etapa siguiente => lista; sin riego no avanza/no desaparece.
+- [x] Energía: movimiento consume `0.15` (redondeo limpio); umbrales verde/amarillo/rojo; energía 0 bloquea acciones de campo (sin borrar save).
+- [x] Compra/venta vía funciones puras de core; feedback y aviso claro de "sin semillas".
+- [x] Storage sanitiza/migra saves legacy T1/T2 (ids viejos, estados inválidos/corruptos, con/sin energía/día).
+- [x] `GameScene`/HUD actualizados (800x600) con acciones de plantar/regar/cosechar/casa/comprar/vender/selección semilla; `BootScene` limpio.
+
+### Evidencia (T3)
+- Tests: `npm run test` => 18 pass, 0 fail.
+- Typecheck: `npm run typecheck` => exit 0.
+- Build: `npm run build` => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T4 — UX tienda/parcelas/HUD + pausa temporal de localStorage
+**Estado:** DONE
+
+### Alcance
+- [x] Pausa temporal de persistencia en `T4`: `GameScene` no carga/guarda en `localStorage`; refrescar reinicia estado inicial V2 en memoria.
+- [x] `src/storage/` y sus tests se conservan intactos (sin borrar lógica de T3); docs/TODO registran la pausa temporal.
+- [x] Venta UX: selección explícita de producto específico a vender (solo productos poseídos; semillas no vendibles) + botón "Vender sel.".
+- [x] Estados visuales claros de botones/filas (habilitado, deshabilitado/atenuado, hover/pressed) y áreas de clic precisas (sin `displayOrigin` hacks).
+- [x] HUD/parcelas más legibles en 800x600: dinero/día/energía con color umbral, inventario semillas/productos, estado de parcela (vacía/etapa/regada o falta riego/lista), avisos claros.
+- [x] Feedback no intrusivo sin superposición de paneles; `BootScene` sigue limpio y sin lógica de negocio.
+
+### Evidencia (T4)
+- Tests: `npm run test` => 18 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+- Smoke manual (servidor local Vite + revisión de flujo en código; entorno shell sin navegador GUI/Playwright instalado para click-through automatizado): verificado por inspección: plantar/regar/pasar día (solo regada)/cosecha/venta por producto seleccionado/compra/agotar energía/bloqueo; refresh reinicia porque no hay load/save de localStorage en GameScene.
+
+## T5 — QA bug dinero HUD + fix + refuerzo de agentes/reglas
+**Estado:** DONE
+
+### Alcance
+- [x] QA: auditar flujo de mutación/refresco de dinero (comprar, vender, pasar día/rescate $1, cosecha->venta) y documentar causa raíz.
+- [x] Developer: corregir HUD para que el dinero/día se actualice inmediatamente tras cada mutación (indicador de dinero aislado + render desde estado actual).
+- [x] Mantener pausa temporal de localStorage (modo memoria) para pruebas limpias al refrescar.
+- [x] Actualizar `docs/BUSINESS_RULES.md` y `.opencode/agents/*` con reglas V2 clave y lección de sync estado-UI.
+
+### Evidencia (T5)
+- Tests: `npm run test` => 18 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+### Diagnóstico QA (bug dinero no visible al vender/gastar)
+- Estado core: `buySeed/sellProduct/advanceDay` mutan dinero correctamente (verificado por prueba rápida TSX y tests existentes). No había bug de cálculo en `src/core/`.
+- Causa raíz UI: el HUD mezclaba Día/Dinero/Energía/Semillas en un único `hudText` y además coloreaba todo el bloque según energía (`hudText.setColor(energyColor)`). Esto hacía fácil perder/“ensuciar” la lectura del cambio de dinero (y acoplaba el color de energía al texto de dinero). También no había indicador de dinero aislado.
+- Fix: se separó `moneyText` (Dinero+Día, color dorado estable) de `energyText` (color por umbral) y `hudText` (semillas). `renderAll()` ya se llama en `commitState()` y en rutas de error/feedback relevantes; el valor mostrado sale siempre de `this.state` actual.
+
+### Matriz rápida de comprobación (manual)
+- Comprar Neon ($1) / Cyber ($10): `Dinero` baja de inmediato; botones comprar se deshabilitan si no alcanza.
+- Vender producto seleccionado: inventario baja y `Dinero` sube de inmediato por precio canónico.
+- Casa con dinero $0: día +1 y `Dinero` pasa a $1 (rescate) inmediatamente.
+- Cosechar: no cambia dinero por sí solo; vender lo cosechado sí cambia dinero.
+- Refresh navegador: reinicia estado inicial (persistencia pausada).
+
+## T6 — Navegación escenas/vistas + visibilidad de estado (interactiva)
+**Estado:** DONE
+
+### Decisiones confirmadas (interacción con usuario)
+- [x] 1) Estructura: **A** — `BootScene` bienvenida/menú (`Iniciar`) -> `GameScene` granja isométrica; comprar/vender/estado como paneles/overlays dentro de `GameScene` (sin escenas Phaser separadas).
+- [x] 2) Acceso compra/venta: **C1 + F1** — botones HUD `Comprar`/`Vender` + zona mapa `TERMINAL`; `ESC` cierra, `ENTER`/click activa; focus visible; `TAB`/`Shift+TAB` y flechas mueven foco.
+- [x] 3) Visibilidad: **A** — HUD fijo con Dinero, Día, Energía (barra + % + color umbral + aviso) y Semillas; botón/tecla `I` abre panel `Estado`.
+- [x] 4) Bienvenida: **A** — simple (título, objetivo, controles básicos) + `INICIAR`. Indicador: **Energia**.
+
+### Alcance
+- [x] `BootScene` convertido a pantalla de bienvenida con CTA `INICIAR` (ENTER/SPACE/click) y navegación a `GameScene`.
+- [x] `GameScene` con HUD fijo (dinero/día/energía barra+%+umbral/aviso/semillas) y paneles overlay `Comprar`, `Vender`, `Estado`.
+- [x] Rutas claras de compra/venta: botones HUD + zona `TERMINAL`; `CASA` zona/botón para descanso/día.
+- [x] Accesibilidad de interacción: focus visible, `TAB`/`Shift+TAB`/flechas, `ENTER`/click, `ESC` cerrar.
+- [x] Persistencia sigue pausada (memoria only); refresh reinicia limpio. `src/storage/` intacto.
+- [x] Docs actualizadas (`BUSINESS_RULES.md`, `TODO.md`).
+
+### Evidencia (T6)
+- Tests: `npm run test` => 18 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T7 — Fix siembra independiente por semilla + pulido UX Vender
+**Estado:** DONE
+
+### Alcance
+- [x] QA/diagnóstico: revisar `src/core/farm.ts` + `GameScene` (selección/planteo/mensajes de semilla faltante).
+- [x] Fix core/tests: regla explícita de independencia por tipo (`neon` y `cyber` se validan por su propio stock). Tests nuevos: plantar cyber con neon=0; plantar neon con cyber=0; fallo solo por semilla seleccionada en 0 (la otra no bloquea).
+- [x] Fix UX escena: mensaje de `missing_seed` ahora nombra la semilla seleccionada faltante y sugiere cambiar a la otra (si hay stock) o comprar en TERMINAL; selección de semilla sin stock también da aviso preciso.
+- [x] Pulido Vender (T6 pendiente): filas de productos focusables por teclado (`TAB`/`Shift+TAB`/flechas) y seleccionables con `ENTER`; click directo se mantiene.
+- [x] Mantener pausa de localStorage (memoria only) y `src/storage/` intacto.
+- [x] Docs actualizadas (`docs/BUSINESS_RULES.md`, `TODO.md`).
+
+### Evidencia (T7)
+- Tests: `npm run test` => 21 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+### Causa raíz (QA)
+- `src/core/farm.ts` ya validaba correctamente por tipo (`getItemCount` del `seedItemId` seleccionado): no había bug de lógica que exigiera Neon para plantar Cyber.
+- El problema reportado era de **UX/mensaje** en `src/scenes/GameScene.ts`: el error `missing_seed` devolvía texto genérico "No tienes semillas de ese tipo" sin nombrar la semilla seleccionada ni sugerir cambiar a la otra disponible, lo que podía percibirse como bloqueo cruzado (Neon/Cyber). También `selectSeed()` no guiaba el cambio cuando la semilla elegida estaba en 0.
+
+## T8 — Selector visible de semillas + claridad de stock activo (UX 800x600)
+**Estado:** DONE
+
+### Alcance
+- [x] Selector/indicador visible de semillas en `GameScene` (HUD + botones junto a parcelas): muestra Neon/Cyber, stock actual y semilla seleccionada.
+- [x] Cambio de semilla por click directo (además de teclas `1/2`) con estados visuales claros (activa `[x]`, disponible, sin stock atenuada) y áreas de clic precisas.
+- [x] Mensajes de stock faltante se mantienen claros y nombran la semilla seleccionada (independencia Neon/Cyber conservada).
+- [x] Pausa de localStorage mantenida (memoria only); `src/storage/` intacto.
+- [x] Docs actualizadas (`docs/BUSINESS_RULES.md`, `TODO.md`).
+
+### Evidencia (T8)
+- Tests: `npm run test` => 21 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T9 — Campo abierto 180x180, cámara, energía por tiempo y siembra por drag
+**Estado:** DONE
+
+### Alcance
+- [x] Core: campo 180x180 (`GRID_COLS/ROWS=180`) con estado de parcelas **sparse** (solo plots activos; celdas vacías implícitas). IDs por coordenada `plot-col-row` + compat legacy.
+- [x] Core: energía por tiempo real `-0.10` cada `1000ms` (`drainEnergyByTime`), clamp/redondeo limpio; anclaje de tick al abrir panel para evitar burst.
+- [x] Escena/UI: cámara isométrica en 800x600, render solo de celdas visibles (viewport + máscara), movimiento cámara WASD/flechas (sin costo por paso), energía bloquea mover/acciones en 0.
+- [x] Siembra por drag con mouse sobre celdas vacías (consume 1 semilla por celda válida) + click para regar/cosechar; sin disparo accidental cuando puntero está sobre HUD/panel o panel abierto.
+- [x] Capas: mundo enmascarado bajo HUD/paneles; paneles/modales encima y bloquean input de campo.
+- [x] Docs actualizadas (`docs/BUSINESS_RULES.md`, `TODO.md`). Persistencia localStorage sigue pausada (memoria only).
+
+### Evidencia (T9)
+- Tests: `npm run test` => 25 pass, 0 fail (incluye 180x180 sparse + drain 0.10/1000ms).
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T10 — Arte pixel art (PixelForge) + personaje granjero animado
+**Estado:** DONE
+
+### Alcance
+- [x] Cargar/aplicar skill `pixel-art` (PixelForge): paleta 6 colores del proyecto, alpha binario, generación determinista por script (sin edición manual de PNG).
+- [x] Generar assets en `public/assets/pixel/`: granjero cozy cyberpunk (idle + 4 frames walk por dirección down/up/side), tiles isométricos, cultivos Neon/Cyber por etapa (growing0/growing1/ready) + overlay regado, iconos semillas/productos/TERMINAL/CASA.
+- [x] Auditoría QA del generador: binary alpha OK; paleta 6 colores (sin colores fuera de paleta).
+- [x] Integración en `BootScene`/`GameScene`: preload/render de sprites, personaje jugador animado en campo 180x180 (walk con WASD/flechas, idle al detenerse), cámara sigue al personaje, micro-bounce al plantar/regar/cosechar, sin romper paneles/foco/drag/energía.
+- [x] Mantener `localStorage` en pausa (memoria only). `src/storage/` intacto.
+- [x] Docs actualizadas.
+
+### Evidencia (T10)
+- Generación: `python scripts/gen_pixel_art.py` => assets + manifest + contact sheets (`_contact_farmer.png`, `_contact_crops.png`, `_contact_icons.png`) y `QA PASS (binary alpha OK)`.
+- Tests: `npm run test` => 25 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T11 — Selección de granjero, drag-cámara, zoom y minimapa
+**Estado:** DONE
+
+### Alcance
+- [x] Selección/deselección del granjero: click izquierdo selecciona (resaltado visual + opciones), sin selección no se mueve ni ejecuta acciones; click limpio en celda vacía deselecciona.
+- [x] Drag en campo = navegación/cámara (sin resaltar parcelas por drag).
+- [x] Zoom gradual estilo mapa con `Ctrl + rueda` y `Ctrl + +/-` (rango seguro), sin tapar HUD/paneles.
+- [x] Minimap optimizado en esquina inferior derecha (180x180): muestra parcelas activas, jugador y viewport de cámara.
+- [x] Mantener `localStorage` en pausa (memoria only). `src/storage/` intacto. Sin lógica de negocio en escenas.
+
+### Evidencia (T11)
+- Tests: `npm run test` => 25 pass, 0 fail.
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0.
+- Sanity: `rg ": any|as any|<any>" src` => sin coincidencias.
+
+## T12 — Audio feedback and SFX integration with `chirp`
+**Estado:** DONE — 33/33 tests pass · typecheck build green · UI English-only · `src/core/`/`src/storage/` decoupled.
+
+### Alcance
+- [x] Chirp DSL + mono WAV build into `public/assets/audio/sfx/` (18 sfx).
+- [x] Pure event model `soundEvents.ts`: ids, cooldown buckets, gain, English labels (`SFX: ON`/`OFF`), energy-warning mapping.
+- [x] `soundManager.ts` facade: in-memory mute, per-event throttle, `play()` calls `chirpAdapter` (unique AudioContext+asset URL file); never in `src/core/` or scenes.
+- [x] `chirpAdapter.ts`: único lugar que crea `AudioContext`, busca/decodifica los WAV de Chirp y los reproduce con fallback silencioso (sin errores).
+- [x] Etiquetas de audio UI en inglés (`SFX: ON` / `SFX: OFF`) + atajo de teclado `M` para alternar; botón HUD en `GameScene` y pantalla inicial `BootScene`.
+- [x] Rebobinado por evento (throttle): 90 ms para plantar, 40 ms para movimiento de foco, 2000 ms para warnings de energía (bucket compartido `energy-warning`).
+- [x] Desbloqueo al primer gesto del usuario: cualquier clic/tecla/pointerdown en el boot screen reanuda de forma segura el `AudioContext`; sin errores de autoplay.
+- [x] Eventos de sonido desde escenas: `ui_start`, `ui_panel_open`, `ui_panel_close`, `ui_focus_move`, `ui_button`, `ui_home`, `ui_terminal`, `farmer_select`, `farmer_deselect`, `plant_neon`, `plant_cyber`, `water`, `day_advance`, `day_advance_rescue`, `harvest`, `buy_seed`, `sell_product`, `blocked`, `energy_low` / `energy_depleted`.
+- [x] Warnings de energía: se disparan una sola vez por transición al estado bajo/agotado, se reinician después de descansar en HOME, nunca por cada tick de drenaje.
+- [x] `docs/BUSINESS_RULES.md` actualizado con la sección 6b (Audio / SFX).
+- [x] `TODO.md` evidencia, UI/audio 100 % en inglés, sin `any` en `src/`, cero importaciones directas de `chirp` fuera de `src/audio/`.
+
+### Evidencia
+- Tests: `npm run test` => 33 pass, 0 fail (25 core/storage + 8 audio unit tests).
+- Typecheck: `npm run typecheck` (`tsc --noEmit`) => exit 0.
+- Build: `npm run build` (`vite build`) => exit 0 (rolldown warning sobre chunks >500 kB solo).
+- Sanidad: `rg ": any|as any|<any>" src` => sin coincidencias.
+- Compilación de Chirp: `npm run audio:build` escribe 18 `*.wav`, todos dentro de picos -6..-12 dBFS, sin líneas CLIPPED.
+- Smoke GUI manual: estado de focus dorado, chime de energía-alta, alternar mute y etiquetas, chimes de select/deselect del farmer, todas las interacciones emiten un sonido sin romper el gameplay ni el layout del HUD.
+
+---
+
+## T12.1 — Ambient music playback fix, audio diagnostics, and T11.1/T12 handoff cleanup (2026-12-18)
+
+### Alcance
+- [x] Diagnóstico y fix de música ambiental en `src/audio/`: la causa raíz era que `load()` en `chirpAdapter.ts` buscaba los WAV en `assets/audio/sfx/` en lugar de `assets/audio/music/`. Se añadió `loadMusic()` con la ruta correcta y se configuró el loop continuo mediante `source.onended`.
+- [x] El toggle `Music: ON` / `Shift+M` ahora inicia/reanuda el loop de `theme.wav` tras el primer gesto de usuario y lo detiene limpiamente al pasar a `Music: OFF`.
+- [x] El estado visual del botón refleja errores de carga/decodificación con etiquetas en inglés (`Music: ON` / `Music: OFF`).
+- [x] `chirp` y `AudioContext` permanecen aislados en `src/audio/`; las escenas nunca importan `chirp` ni `AudioContext` directamente.
+- [x] Limpieza de handoff: separar explícitamente las secciones de cierre de `T11` / `T11.1` y `T12` / `T12.1` en `TODO.md` y `docs/BUSINESS_RULES.md`.
+- [x] Documentar el flujo de continuidad entre modelos: al cambiar de modelo tras agotar la cuota, los archivos de referencia priorizados son `docs/BUSINESS_RULES.md`, `TODO.md`, `.opencode/agents/*.md` y el último reporte limpio.
+- [x] Añadir/ajustar pruebas unitarias en `src/audio/` para el estado de música (`Music: ON/OFF`, fallback ante error de carga/decodificación y `Shift+M`).
+
+### Evidencia
+- `npm run audio:build` genera SFX (18 archivos) y `theme.wav` sin `CLIPPED`.
+- `npm run test` pasa al 100 % (33/33 tests).
+- `npm run typecheck` termina en `0` y sin `any` en `src/`.
+- `npm run build` compila sin errores.
+- El loop de música se reproduce al activar `Music: ON` / `Shift+M` tras interactuar en el navegador y se detiene al pasar a `Music: OFF`.
+- `TODO.md` y `docs/BUSINESS_RULES.md` separan `T11.1` y `T12` / `T12.1`.
+
+### Handoff
+- Este reporte (`T12.1`) es el único que debe leerse para continuar el trabajo sobre música y limpieza de handoff.
+- Para nuevas tareas, consultar siempre `docs/BUSINESS_RULES.md` (reglas canónicas), `TODO.md` (follow-ups pendientes) y el último reporte de opencode (`T12.1-opencode-output.md` o el último en la cadena).

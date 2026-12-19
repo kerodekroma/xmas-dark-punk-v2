@@ -1,0 +1,29 @@
+{
+  "frameSize": [
+    16,
+    20
+  ],
+  "directions": [
+    "down",
+    "side",
+    "up"
+  ],
+  "walkFrames": 4,
+  "frames": [
+    "farmer_down_idle",
+    "farmer_down_walk_0",
+    "farmer_down_walk_1",
+    "farmer_down_walk_2",
+    "farmer_down_walk_3",
+    "farmer_up_idle",
+    "farmer_up_walk_0",
+    "farmer_up_walk_1",
+    "farmer_up_walk_2",
+    "farmer_up_walk_3",
+    "farmer_side_idle",
+    "farmer_side_walk_0",
+    "farmer_side_walk_1",
+    "farmer_side_walk_2",
+    "farmer_side_walk_3"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "palette": {
+    "deepNight": "#0a0a0f",
+    "electricBlue": "#00ffff",
+    "pulsePink": "#ff00ff",
+    "goldenGlow": "#ffd93d",
+    "festiveRed": "#ff6b6b",
+    "softSnow": "#ffffff"
+  },
+  "farmer": {
+    "frameSize": [
+      16,
+      20
+    ],
+    "directions": [
+      "down",
+      "side",
+      "up"
+    ],
+    "walkFrames": 4,
+    "idle": true
+  },
+  "tiles": [
+    "tile_ground.png",
+    "tile_empty.png"
+  ],
+  "crops": [
+    "crop_neon_growing0.png",
+    "crop_neon_growing1.png",
+    "crop_neon_ready.png",
+    "crop_cyber_growing0.png",
+    "crop_cyber_growing1.png",
+    "crop_cyber_ready.png"
+  ],
+  "icons": [
+    "icon_seed_neon.png",
+    "icon_seed_cyber.png",
+    "icon_apple.png",
+    "icon_grape.png",
+    "icon_strawberries.png",
+    "icon_xmas_boots.png",
+    "icon_tree.png",
+    "icon_candy_cane.png",
+    "icon_casa.png",
+    "icon_terminal.png"
+  ]
+}

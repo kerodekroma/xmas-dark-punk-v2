@@ -1,0 +1,42 @@
+#!/bin/sh
+# Post-commit hook: optionally publish the task report to Obsidian.
+#
+# Activate by creating .opencode/pending-report.env (gitignored) with:
+#   TASK_ID=T2
+#   REPORT_FILE=./path/to/report.md
+#
+# Or set env vars when committing:
+#   TASK_ID=T2 REPORT_FILE=./report.md git commit -m "..."
+#
+# Install this hooks folder with:
+#   npm run hooks:install
+
+PENDING_FILE=".opencode/pending-report.env"
+
+if [ -f "$PENDING_FILE" ]; then
+  # shellcheck disable=SC1090
+  . "$PENDING_FILE"
+fi
+
+if [ -z "$TASK_ID" ] || [ -z "$REPORT_FILE" ]; then
+  exit 0
+fi
+
+if [ ! -f "$REPORT_FILE" ]; then
+  echo "[report-hook] REPORT_FILE not found: $REPORT_FILE" >&2
+  exit 0
+fi
+
+echo "[report-hook] Publishing $TASK_ID report to Obsidian..."
+node scripts/create-obsidian-report.mjs "$TASK_ID" "$REPORT_FILE"
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  echo "[report-hook] Report publish failed (exit $STATUS)." >&2
+  exit 0
+fi
+
+# Clear pending marker after successful publish.
+if [ -f "$PENDING_FILE" ]; then
+  rm -f "$PENDING_FILE"
+  echo "[report-hook] Cleared $PENDING_FILE"
+fi
