@@ -440,6 +440,35 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run build` (`vite build`) → `dist/assets/index-CgmR2Kvs.js` 1,625.15 kB (gzip 434.15 kB), built in 1.21s (solo aviso de chunks >500 kB).
 - Sanidad `any` en `src/` → sin coincidencias.
 
+---
+
+## T19 — Create `HOWTOPLAY.md` for Xmas Dark Punk v2 (English-only) (2026-12-19)
+
+**Estado:** DONE
+
+### Alcance
+- [x] Creado `HOWTOPLAY.md` en la raíz del proyecto (100 % en inglés) alineado con el código actual: loop de juego, campo `180x180`, zoom `2.00x–4.00x`, selección del granjero, `HOME` / `TERMINAL` (`Buy` & `Sell`), drenaje `-0.10/s`, tabla real de controles/atajos verificados en `GameScene.ts`, tabla de semillas/productos/rescate `$1`, `VITE_DEBUG_UI` y modo solo memoria.
+- [x] Sin cambios en `src/core/`, `src/storage/`, `src/audio/` ni escenas.
+
+---
+
+## T20 — GitHub Actions workflow to build & deploy `dist/` to itch.io via Butler (2026-12-19)
+
+**Estado:** DONE
+
+### Alcance
+- [x] Verificado `vite.config.ts`: ya cuenta con `base: "./"` y `dist/index.html` genera rutas relativas (`./assets/...`) aptas para el iframe de itch.io.
+- [x] Creado `.github/workflows/deploy-itch.yml` (`push` a `main` + `workflow_dispatch`): Node 22 LTS con caché `npm`, `npm ci`, `npm run test`, `npm run typecheck`, `npm run build` (`VITE_DEBUG_UI="false"`), instalación de Butler y `butler push dist "${ITCH_USER}/${ITCH_GAME}:html5"`.
+- [x] Sin secretos ni claves reales en el repositorio; usa `secrets.BUTLER_API_KEY` y variables `vars.ITCH_USER` / `vars.ITCH_GAME` con validación explícita.
+- [x] Sin cambios en `src/core/`, `src/storage/`, `src/audio/` ni escenas.
+
+### Configuración requerida en GitHub / itch.io
+1. En **itch.io** → *User settings* → *API keys* → generar una clave para Butler.
+2. En **GitHub** → *Settings* → *Secrets and variables* → *Actions*:
+   - **Secret:** `BUTLER_API_KEY` = la API key de itch.io.
+   - **Variables:** `ITCH_USER` = tu usuario de itch.io, `ITCH_GAME` = el slug URL del juego en itch.io.
+3. Hacer `push` a `main` o lanzar **Actions → Deploy to itch.io → Run workflow** (`workflow_dispatch`).
+
 
 
 
