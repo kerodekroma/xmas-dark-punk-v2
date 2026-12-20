@@ -44,11 +44,16 @@ jobs:
 
       - name: Install Butler CLI
         run: |
-          curl -fsSL -o butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
-          unzip -q butler.zip -d "$HOME/.local/bin"
-          chmod +x "$HOME/.local/bin/butler"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -fL -o /tmp/butler.zip "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default"
+          mkdir -p /tmp/butler /home/runner/.local/bin
+          unzip -o /tmp/butler.zip -d /tmp/butler
+          mv /tmp/butler/butler /home/runner/.local/bin/butler         
+          chmod +x /home/runner/.local/bin/butler
+          echo "/home/runner/.local/bin" >> "$GITHUB_PATH"
           rm butler.zip
+
+      - name: Verify Butler
+        run: butler -V
 
       - name: Push dist/ to itch.io via Butler
         env:
