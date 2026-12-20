@@ -50,7 +50,6 @@ jobs:
           mv /tmp/butler/butler /home/runner/.local/bin/butler         
           chmod +x /home/runner/.local/bin/butler
           echo "/home/runner/.local/bin" >> "$GITHUB_PATH"
-          rm butler.zip
 
       - name: Verify Butler
         run: butler -V
