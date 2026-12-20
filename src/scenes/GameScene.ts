@@ -87,6 +87,28 @@ interface CellAnchor {
   baseY: number;
 }
 
+interface FieldSnowflake {
+  x: number;
+  y: number;
+  size: number;
+  speedY: number;
+  driftAmp: number;
+  driftPhase: number;
+  alpha: number;
+  tint: number;
+}
+
+const FIELD_SNOW_COUNT = 38;
+const DECOR_RENDER_INTERVAL_MS = 110;
+
+function decorHash(col: number, row: number): number {
+  let h = Math.imul(col + 37, 0x27d4eb2d) ^ Math.imul(row + 91, 0x165667b1);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  return h >>> 0;
+}
+
 const PLOT_COLORS: Record<Plot["state"], number> = {
   empty: 0x2a2a35,
   growing: 0x1f6f5f,
@@ -143,8 +165,13 @@ export class GameScene extends Phaser.Scene {
   private sellRowHits: Array<{ bg: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image; productId: ProductId; }> = [];
   private worldGfx!: Phaser.GameObjects.Graphics;
   private groundGfx!: Phaser.GameObjects.Graphics;
+  private decorGfx!: Phaser.GameObjects.Graphics;
+  private snowGfx!: Phaser.GameObjects.Graphics;
   private cursorGfx!: Phaser.GameObjects.Graphics;
   private overlayGfx!: Phaser.GameObjects.Graphics;
+  private snowflakes: FieldSnowflake[] = [];
+  private ambianceSec = 0;
+  private lastDecorRenderMs = 0;
   private debugText!: Phaser.GameObjects.Text;
   private dragPlanting = false;
   private dragVisited = new Set<string>();
@@ -234,6 +261,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.renderFeedback(nowMs());
+    this.updateSnow(delta);
+    if (nowMs() - this.lastDecorRenderMs > DECOR_RENDER_INTERVAL_MS) {
+      this.renderDecorations();
+    }
     this.renderDebugOverlay();
   }
   private resetState(): void {
@@ -304,13 +335,17 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldW, worldH);
     this.cameras.main.setBackgroundColor(0x0f0f18);
     this.groundGfx = this.add.graphics().setDepth(0);
+    this.decorGfx = this.add.graphics().setDepth(50);
     this.worldGfx = this.add.graphics().setDepth(0);
     this.cursorGfx = this.add.graphics().setDepth(DEPTH_CURSOR);
     this.overlayGfx = this.add.graphics().setDepth(DEPTH_READY_GLOW);
+    this.snowGfx = this.add.graphics().setDepth(2).setScrollFactor(0);
     this.registerWorldObject(this.groundGfx);
+    this.registerWorldObject(this.decorGfx);
     this.registerWorldObject(this.worldGfx);
     this.registerWorldObject(this.cursorGfx);
     this.registerWorldObject(this.overlayGfx);
+    this.initFieldSnow();
     this.worldDirty = true;
 
     const start = this.cellToWorld(this.playerCol, this.playerRow);
@@ -656,6 +691,9 @@ export class GameScene extends Phaser.Scene {
       s.destroy();
     });
     this.waterSprites.clear();
+    this.snowflakes = [];
+    this.decorGfx?.clear();
+    this.snowGfx?.clear();
     // Do not dispose the shared soundManager here (it's a module singleton),
     // but stop any per-scene references.
   }
@@ -1250,14 +1288,14 @@ export class GameScene extends Phaser.Scene {
       this.groundGfx = this.add.graphics().setDepth(0);
       this.registerWorldObject(this.groundGfx);
     }
-    // Draw a simple static ground backdrop once (cheap), not 32k individual tiles.
+    // Draw a static snowy winter backdrop once (cheap), not 32k individual tiles.
     if (this.groundDrawn) return;
     this.groundGfx.clear();
     const top = this.cellToWorld(0, 0);
     const right = this.cellToWorld(GRID_COLS - 1, 0);
     const bottom = this.cellToWorld(GRID_COLS - 1, GRID_ROWS - 1);
     const left = this.cellToWorld(0, GRID_ROWS - 1);
-    this.groundGfx.fillStyle(0x142417, 1);
+    this.groundGfx.fillStyle(0x162430, 1);
     this.groundGfx.beginPath();
     this.groundGfx.moveTo(top.x, top.y - TILE_H / 2);
     this.groundGfx.lineTo(right.x + TILE_W / 2, right.y);
@@ -1265,9 +1303,147 @@ export class GameScene extends Phaser.Scene {
     this.groundGfx.lineTo(left.x - TILE_W / 2, left.y);
     this.groundGfx.closePath();
     this.groundGfx.fillPath();
-    this.groundGfx.lineStyle(1, 0x2d5a2d, 0.45);
+    this.groundGfx.lineStyle(1, 0x4d7fa0, 0.55);
     this.groundGfx.strokePath();
+
+    // Subtle deterministic snowdrifts across the field (purely decorative, no hitboxes).
+    for (let i = 0; i < 140; i += 1) {
+      const col = 2 + ((i * 53 + 17) % (GRID_COLS - 4));
+      const row = 2 + ((i * 97 + 29) % (GRID_ROWS - 4));
+      const p = this.cellToWorld(col, row);
+      const scale = 3 + (i % 4);
+      const w = TILE_W * scale;
+      const h = TILE_H * scale;
+      const isBright = i % 3 === 0;
+      this.drawDiamond(
+        this.groundGfx,
+        p.x,
+        p.y,
+        w,
+        h,
+        isBright ? PALETTE.softSnow : 0x6ea8c9,
+        PALETTE.softSnow,
+        0,
+        isBright ? 0.08 : 0.06,
+      );
+    }
+    // Soft frosty halo around the starting clearing (90,90) for cozy readability.
+    const center = this.cellToWorld(90, 90);
+    this.drawDiamond(this.groundGfx, center.x, center.y, TILE_W * 12, TILE_H * 12, PALETTE.softSnow, 0x000000, 0, 0.06);
+    this.drawDiamond(this.groundGfx, center.x, center.y, TILE_W * 6, TILE_H * 6, PALETTE.electricBlue, 0x000000, 0, 0.04);
     this.groundDrawn = true;
+  }
+
+  private initFieldSnow(): void {
+    this.snowflakes = [];
+    for (let i = 0; i < FIELD_SNOW_COUNT; i += 1) {
+      this.snowflakes.push({
+        x: FIELD_VIEW.x + ((i * 97 + 23) % FIELD_VIEW.w),
+        y: FIELD_VIEW.y + ((i * 61 + 41) % FIELD_VIEW.h),
+        size: i % 5 === 0 ? 3 : 2,
+        speedY: 16 + (i % 5) * 5,
+        driftAmp: 4 + (i % 4) * 2,
+        driftPhase: i * 0.85,
+        alpha: 0.25 + (i % 4) * 0.12,
+        tint: i % 6 === 0 ? PALETTE.electricBlue : PALETTE.softSnow,
+      });
+    }
+  }
+
+  private updateSnow(delta: number): void {
+    if (!this.snowGfx || this.snowflakes.length === 0) return;
+    const dt = Math.min(delta, 50) / 1000;
+    this.ambianceSec += dt;
+    const minX = FIELD_VIEW.x + 2;
+    const maxX = FIELD_VIEW.x + FIELD_VIEW.w - 4;
+    const minY = FIELD_VIEW.y + 2;
+    const maxY = FIELD_VIEW.y + FIELD_VIEW.h - 4;
+    this.snowGfx.clear();
+    for (const f of this.snowflakes) {
+      f.y += f.speedY * dt;
+      if (f.y > maxY) {
+        f.y = minY;
+        f.x = minX + ((f.x - minX + 137) % (maxX - minX));
+      }
+      const dx = Math.sin(this.ambianceSec * 1.1 + f.driftPhase) * f.driftAmp;
+      const sx = Phaser.Math.Clamp(f.x + dx, minX, maxX);
+      this.snowGfx.fillStyle(f.tint, f.alpha);
+      this.snowGfx.fillRect(Math.round(sx), Math.round(f.y), f.size, f.size);
+    }
+  }
+
+  /**
+   * Renders deterministic, strictly non-interactive Xmas lights & tiny winter
+   * ornaments only within the visible camera viewport and never on active plots.
+   */
+  private renderDecorations(): void {
+    if (!this.decorGfx || !this.cameras.main) return;
+    this.lastDecorRenderMs = nowMs();
+    this.decorGfx.clear();
+    const view = this.cameras.main.worldView;
+    const c1 = this.worldToCellFloat(view.x, view.y);
+    const c2 = this.worldToCellFloat(view.x + view.width, view.y);
+    const c3 = this.worldToCellFloat(view.x, view.y + view.height);
+    const c4 = this.worldToCellFloat(view.x + view.width, view.y + view.height);
+    const minCol = clampInt(Math.floor(Math.min(c1.col, c2.col, c3.col, c4.col)) - 1, 0, GRID_COLS - 1);
+    const maxCol = clampInt(Math.ceil(Math.max(c1.col, c2.col, c3.col, c4.col)) + 1, 0, GRID_COLS - 1);
+    const minRow = clampInt(Math.floor(Math.min(c1.row, c2.row, c3.row, c4.row)) - 1, 0, GRID_ROWS - 1);
+    const maxRow = clampInt(Math.ceil(Math.max(c1.row, c2.row, c3.row, c4.row)) + 1, 0, GRID_ROWS - 1);
+
+    const lightColors = [
+      PALETTE.festiveRed,
+      PALETTE.goldenGlow,
+      PALETTE.electricBlue,
+      PALETTE.pulsePink,
+    ];
+    let drawn = 0;
+    const maxDecor = 90;
+
+    for (let row = minRow; row <= maxRow && drawn < maxDecor; row += 1) {
+      for (let col = minCol; col <= maxCol && drawn < maxDecor; col += 1) {
+        if (this.activePlotIds.has(plotIdFor(col, row))) continue;
+        const h = decorHash(col, row);
+        const bucket = h % 1000;
+        if (bucket >= 32) continue;
+
+        const p = this.cellToWorld(col, row);
+        if (p.x < view.x - 16 || p.x > view.x + view.width + 16 || p.y < view.y - 16 || p.y > view.y + view.height + 16) {
+          continue;
+        }
+        const x = Math.round(p.x);
+        const y = Math.round(p.y);
+
+        if (bucket < 16) {
+          // Twinkling tiny Xmas ground light.
+          const color = lightColors[(h >>> 4) % lightColors.length] ?? PALETTE.goldenGlow;
+          const pulse = 0.5 + 0.5 * Math.sin(this.ambianceSec * 2.8 + (h % 628) / 100);
+          this.decorGfx.fillStyle(color, 0.14 + pulse * 0.14);
+          this.decorGfx.fillCircle(x, y, 4.5);
+          this.decorGfx.fillStyle(color, 0.65 + pulse * 0.35);
+          this.decorGfx.fillRect(x - 1, y - 1, 2, 2);
+        } else if (bucket < 26) {
+          // Miniature frosted pine with tiny golden star.
+          this.decorGfx.fillStyle(PALETTE.deepNight, 0.45);
+          this.decorGfx.fillRect(x - 3, y, 6, 2);
+          this.decorGfx.fillStyle(0x1f5c52, 0.9);
+          this.decorGfx.fillTriangle(x, y - 9, x - 4, y, x + 4, y);
+          this.decorGfx.fillStyle(PALETTE.softSnow, 0.85);
+          this.decorGfx.fillRect(x - 1, y - 8, 2, 2);
+          this.decorGfx.fillRect(x - 2, y - 4, 2, 1);
+          this.decorGfx.fillStyle(PALETTE.goldenGlow, 0.95);
+          this.decorGfx.fillRect(x, y - 10, 1, 1);
+        } else {
+          // Tiny pixel gift box ornament (festive red / pulse pink + gold ribbon).
+          const boxColor = (h & 1) === 0 ? PALETTE.festiveRed : PALETTE.pulsePink;
+          this.decorGfx.fillStyle(boxColor, 0.88);
+          this.decorGfx.fillRect(x - 2, y - 3, 5, 4);
+          this.decorGfx.fillStyle(PALETTE.goldenGlow, 0.95);
+          this.decorGfx.fillRect(x, y - 3, 1, 4);
+          this.decorGfx.fillRect(x - 2, y - 1, 5, 1);
+        }
+        drawn += 1;
+      }
+    }
   }
 
   private renderCursorOnly(): void {
@@ -1379,6 +1555,7 @@ export class GameScene extends Phaser.Scene {
       const plot = this.getPlotById(plotId);
       if (plot) drawPlot(plot);
     }
+    this.renderDecorations();
     // Draw selected empty plot for context.
     if (this.selectedPlotId && !drawn.has(this.selectedPlotId)) {
       const selected = this.getPlotById(this.selectedPlotId);

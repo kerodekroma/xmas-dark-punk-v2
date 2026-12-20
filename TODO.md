@@ -421,6 +421,25 @@ Registro de tareas atómicas. Cada tarea debe cerrarse con evidencia (typecheck/
 - `npm run build` (`vite build`) → `dist/assets/index-CM0nNukW.js` 1,618.07 kB (gzip 432.01 kB), built in 3.06s (solo aviso de chunks >500 kB).
 - Sanidad `any` en `src/` → sin coincidencias.
 
+---
+
+## T18 — Animated Home screen (`BootScene`) & decorative snowy/Xmas field ambiance (800x600, English-only) (2026-12-19)
+
+**Estado:** DONE — 39/39 tests · typecheck exit 0 · build OK · cero `any` · `src/core/` y `src/storage/` intactos.
+
+### Alcance
+- [x] `BootScene.ts`: pantalla Home renovada en `800x600` (100 % inglés) con título protagonista `XMAS DARK PUNK` + badge `v2`, estrellas titilantes, guirnalda de luces navideñas, granjero animado (`farmer_side_walk_0..3` + `flipX`) caminando sobre una franja nevada entre `HOME` y `TERMINAL` con árboles, nieve cayendo y botón `START` claro (`ENTER or click to start`). Texto técnico largo movido tras `VITE_DEBUG_UI`.
+- [x] `BootScene.ts`: desbloqueo de audio en primer gesto y `ui_start` intactos; limpieza de listeners en `SHUTDOWN`.
+- [x] `GameScene.ts`: estética invernal *cozy cyberpunk* puramente decorativa (suelo pizarra helado con parches de nieve deterministas, luces navideñas titilantes, minipinos nevados y regalitos pixelados con *viewport culling* y saltando parcelas activas, más nieve cayendo suave dentro de `FIELD_VIEW` bajo el HUD/paneles).
+- [x] Sin *hitboxes*, sin bloquear clics/siembra/drag/zoom (`2.00x–4.00x`), sin cambios en `src/core/`, `src/storage/`, `localStorage` ni PNGs existentes; cero `any`.
+- [x] `docs/BUSINESS_RULES.md` actualizado con el alcance decorativo T18.
+
+### Evidencia
+- `npm run test` → 39 tests, 39 pass, 0 fail.
+- `npm run typecheck` (`tsc --noEmit`) → exit 0 (tras renombrar `lights` → `fairyLights` en `BootScene.ts` para no colisionar con `Phaser.Scene.lights`).
+- `npm run build` (`vite build`) → `dist/assets/index-CgmR2Kvs.js` 1,625.15 kB (gzip 434.15 kB), built in 1.21s (solo aviso de chunks >500 kB).
+- Sanidad `any` en `src/` → sin coincidencias.
+
 
 
 
